@@ -1,4 +1,4 @@
-# Toward an autonomous alpha-research agent. Part 1: learning good research behavior
+# Toward an autonomous alpha-research agent. Part 1: post-training an LLM for good research behavior
 
 Project page: open `index.html`, or the GitHub Pages site for this repository.
 

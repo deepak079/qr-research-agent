@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Toward an autonomous alpha-research agent · Part 1: learning good research behavior</title>
+<title>Toward an autonomous alpha-research agent · Part 1: post-training an LLM for good research behavior</title>
 <meta name="description" content="Part 1 of building an autonomous alpha-research agent: an environment with a hidden ground truth that scores research behavior, used to evaluate a frontier model and an open 9B model, and to post-train the open model.">
 <style>
   :root {
@@ -31,6 +31,7 @@
   .part-banner { margin: 3.2rem 0 1rem; padding: 1.1rem 1.25rem; background: #f2f7fe; border-left: 4px solid var(--accent); border-radius: 6px; }
   .part-banner .part-label { margin: 0; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: #1b64be; font-weight: 600; }
   .part-banner h2.part-title { margin: .15rem 0 0; padding: 0; border: none; font-size: 1.55rem; }
+  .part-banner .part-sub { margin: .35rem 0 0; color: #444; font-size: .98rem; font-style: italic; }
   .status { display: inline-block; font-size: .78rem; color: #1b64be; background: #eaf2fd; border-radius: 999px; padding: .05rem .55rem; margin-left: .25rem; white-space: nowrap; }
   .results { display: grid; gap: .9rem; margin: .5rem 0 0; padding: 0; list-style: none; counter-reset: r; }
   .results li { background: var(--tint); border-radius: 8px; padding: .9rem 1.1rem .9rem 3.1rem; position: relative; }
@@ -66,7 +67,8 @@
 
 <div class="part-banner">
   <p class="part-label">Part 1</p>
-  <h2 class="part-title">Learning good research behavior</h2>
+  <h2 class="part-title">Post-training an LLM for good research behavior</h2>
+  <p class="part-sub">Reinforcement learning from a verifiable reward, on research tasks with a hidden ground truth</p>
 </div>
 <p>There is a catch with an autonomous research agent. It can test far more ideas than a researcher, but there is still only one history of market returns, and the more ideas are tested on it, the more will look good by chance. So an agent's value depends less on how many ideas it can try than on its judgment: whether it can tell a real effect from noise or a data problem, and how honestly it reports what it doesn't know.</p>
 <p>Part 1 isolates the testing step: given a hypothesis and a dataset, what does <b>good research behavior</b> look like? Check the data for problems, choose an appropriate test, decide whether the evidence supports the hypothesis, state the effect with honest uncertainty, and deliver forecasting code that works. I score that behavior against a hidden truth, then try to teach it to an open model. The hypothesis is always provided; forming hypotheses comes in Part 5.</p>
@@ -227,7 +229,7 @@
 </div>
 <p>Part 1 built the measurement. The next parts use it to build the agent.</p>
 <ol class="series">
-  <li class="current"><b>Part 1: learning good research behavior.</b> Given a hypothesis and data, does an agent reach the right conclusion, and can training make an open model more reliable? <span class="status">This page</span></li>
+  <li class="current"><b>Part 1: post-training an LLM for good research behavior.</b> Given a hypothesis and data, does an agent reach the right conclusion, and can training make an open model more reliable? <span class="status">This page</span></li>
   <li><b>Part 2: choosing the right method.</b> The target's own effect is always linear today, so no task rewards noticing that a linear test is the wrong tool. Next: threshold and U-shaped effects that fool linear tests, sparse versus dense signals, low-rank structure across horizons, and scoring estimator-selection regret against the hidden truth, with some forms held out to test generalization.</li>
   <li><b>Part 3: stronger training signals.</b> Hint-guided sampling: sample trap tasks with a hint ("compare the lagged characteristic"), keep passing attempts, and train on them without the hint, so the model learns to run the check unprompted. Then online RL: GRPO with a learned turn-level critic also pushes down bad habits, which filtering cannot do; estimated at about $45 on one 80 GB GPU with the pipeline built here.</li>
   <li><b>Part 4: learning from experience.</b> Frontier models already know every check; they lack consistency. A playbook that Claude writes and refines from grader feedback on training tasks, frozen before evaluation, tests whether memory and context engineering can close that gap without training, on exactly the same tasks.</li>
