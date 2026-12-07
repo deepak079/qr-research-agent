@@ -22,7 +22,11 @@
   p.lede { font-size: 1.12rem; color: #333; margin: 0 0 1.5rem; }
   p.byline { color: var(--quiet); font-size: .9rem; margin: 0 0 2rem; }
   a { color: var(--accent); }
-  .results { display: grid; gap: .9rem; margin: 1.5rem 0 0; padding: 0; list-style: none; counter-reset: r; }
+  h2.first { border-top: none; margin-top: 1.5rem; padding-top: 0; }
+  ol.approach { padding-left: 1.3rem; margin: 0 0 .5rem; }
+  ol.approach li { margin: .45rem 0; padding-left: .2rem; }
+  .status { display: inline-block; font-size: .78rem; color: #1b64be; background: #eaf2fd; border-radius: 999px; padding: .05rem .55rem; margin-left: .25rem; white-space: nowrap; }
+  .results { display: grid; gap: .9rem; margin: .5rem 0 0; padding: 0; list-style: none; counter-reset: r; }
   .results li { background: var(--tint); border-radius: 8px; padding: .9rem 1.1rem .9rem 3.1rem; position: relative; }
   .results li::before { counter-increment: r; content: counter(r); position: absolute; left: 1.05rem; top: .85rem; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--accent); color: #fff; font-size: .8rem; font-weight: 600; display: grid; place-items: center; }
   .results b { display: block; margin-bottom: .15rem; }
@@ -48,10 +52,18 @@
   <p class="kicker">Research log · December 2026</p>
   <h1>Toward an autonomous alpha-research agent</h1>
   <p class="subtitle">Part 1: measuring research judgment</p>
-  <p class="lede">My goal is an AI agent that does quantitative research on its own: it forms hypotheses about what predicts returns, tests them, catches data problems and reports what the evidence supports. Before building one, I needed a way to tell whether an agent's research is <em>right</em>, and real market data cannot tell you that. So the first step is an environment where every task has a hidden ground truth. In it I measured a frontier model, an open 9B model and scripted baselines, and ran a first round of post-training.</p>
+  <p class="lede">My goal is an AI agent that does quantitative research on its own: it forms hypotheses about what predicts returns, tests them, catches data problems and reports what the evidence supports. My approach is to treat research judgment as a skill an open model can learn: build environments where every research decision can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way. Real market data cannot provide such grades, because nobody knows the right answer. So Part 1 builds the environment, and takes the first step on each part of the approach.</p>
   <p class="byline">By <a href="https://github.com/deepak079">deepak079</a>. Figures and data on this page are generated from the result files in this repository.</p>
 </header>
 
+<h2 class="first">The approach</h2>
+<ol class="approach">
+  <li><b>An environment with a verifiable reward.</b> Synthetic research tasks whose truth is known, so a verdict, an effect estimate and a forecast can each be scored exactly. <span class="status">Built in Part 1</span></li>
+  <li><b>Reference points.</b> A frontier agent and scripted statistical methods on the same tasks, to see what good research looks like and where models fail. <span class="status">Measured in Part 1</span></li>
+  <li><b>Post-training an open model on that reward.</b> Starting with the simplest form of RL from a verifier, rejection-sampling fine-tuning, then hint-guided sampling and online RL. <span class="status">First round in Part 1</span></li>
+</ol>
+
+<h2>What Part 1 found</h2>
 <section aria-label="Key results">
   <ol class="results">
     <li><b>Claude Sonnet nearly matches a hand-written checklist, but catches traps inconsistently.</b>It scores 0.47 against 0.50 for a script that runs every check, and 0.04 for textbook Fama-MacBeth, which reports a false effect on 83% of null tasks. Sonnet's misses are lapses in diligence: it runs a lag test on one leaked dataset and skips it on another.</li>
