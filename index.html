@@ -62,16 +62,10 @@
 </header>
 
 <h2 class="first">Quantitative research in the AI era</h2>
-<p><b>Today, alpha research runs at human speed.</b> A researcher reads papers, forms a hypothesis, cleans data, runs a backtest, and colleagues review it before capital is committed. A team tests perhaps a few dozen serious ideas a month; the bottleneck is researcher time.</p>
-<p><b>Agents change the cost of an experiment, not the amount of evidence.</b> Once an agent can run the whole loop (pull data, check it, test, stress-test, write up), testing an idea costs little more than compute, and a fund could test thousands of hypotheses a week. But there is only one realized history of markets, and every test draws on the same few decades of returns. Many published factors already fail to replicate; Harvey, Liu and Zhu (2016) argue that a new factor should clear t&nbsp;&gt;&nbsp;3. Cheap experiments make false discoveries cheap too. The scarce resource shifts from ideas to reliable statistical evidence, and to the judgment that tells them apart.</p>
-<p><b>How research inside a fund might look:</b></p>
-<ul class="tight">
-  <li>Researchers act as principal investigators: they set directions, risk limits and standards of evidence, while teams of agents do the testing.</li>
-  <li>Every conclusion comes with a calibrated probability and an audit trail: what was tried, what failed, which checks ran.</li>
-  <li>Independent verifier agents re-run and attack a finding before it reaches a portfolio manager, as a research committee does today.</li>
-  <li>The firm's research memory, including thousands of failed ideas, becomes an asset, and the number of hypotheses tested on a dataset is tracked like a budget.</li>
-</ul>
-<p><b>None of this works unless agent research is trustworthy at scale:</b> calibrated, alert to data problems, and honest about how much was tried. Real returns cannot verify that, because nobody knows the right answer. So I am building the agent from the evaluation up.</p>
+<p>Today, alpha research is done largely by humans. Ideas come from economic intuition or from a finding in a research paper. A researcher formulates the idea for the data available, guided by an understanding of the mechanism that produces the returns, derives the relevant features and backtests them. If the strategy doesn't work, the idea is reformulated or thrown away; if it does, it becomes part of the portfolio. Each cycle takes a lot of time.</p>
+<p>Recent LLMs can already carry out this iterative process when given careful instructions, which still requires a human in the loop. I think it is a matter of time before they can run it autonomously, so that a portfolio manager has a research agent that works on its own with very little supervision.</p>
+<p>There is a catch. An agent can test far more ideas than a researcher, but there is still only one history of market returns, and the more ideas are tested on it, the more will look good by chance. So an agent's value depends less on how many ideas it can try than on its judgment: whether it can tell a real effect from noise or a data problem, and how honestly it reports what it doesn't know.</p>
+<p>In this series I try to understand where LLMs are really good at this work, where the gaps remain, and how to close them. Part 1 compares agents on research tasks, measures how often and how they fail, and describes the main challenges I faced along the way.</p>
 
 <h2>The approach</h2>
 <p>I treat research skill as something an open model can learn: build tasks where an agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way.</p>
@@ -257,7 +251,7 @@
 
 <footer>
   <p>The environment generator, grader, training pipeline and evaluation tooling are in a private repository, available on request. This repository contains the result data in <code>data/</code> and the script that draws every figure, <code>make_figures.py</code>.</p>
-  <p>References: Harvey, Liu and Zhu (2016), "...and the Cross-Section of Expected Returns", <i>Review of Financial Studies</i>. Gu, Kelly and Xiu (2020), "Empirical Asset Pricing via Machine Learning", <i>Review of Financial Studies</i>. Gneiting and Raftery (2007), "Strictly Proper Scoring Rules, Prediction, and Estimation", <i>JASA</i>.</p>
+  <p>References: Gu, Kelly and Xiu (2020), "Empirical Asset Pricing via Machine Learning", <i>Review of Financial Studies</i>. Gneiting and Raftery (2007), "Strictly Proper Scoring Rules, Prediction, and Estimation", <i>JASA</i>.</p>
 </footer>
 </main>
 </body>
