@@ -102,7 +102,7 @@
       </li>
     </ul>
   </li>
-  <li><b>Post-training an open model on that reward.</b> A first round of the simplest form of RL from a verifier, rejection-sampling fine-tuning. Stronger training signals, hint-guided sampling and online RL, come in Part 3.</li>
+  <li><b>Post-training an open model on that reward.</b> I built a multi-turn <b>GRPO</b> pipeline with SkyRL: the agent's research attempts run inside the sandboxed tasks, and every turn's tokens and log-probabilities are recorded for policy-gradient updates. Rollouts, rewards and the log-probability pass all ran on a single 48 GB GPU (one step took about 40 minutes), but the policy update needed about 1 GB more memory than the card had. Finishing on an 80 GB GPU was estimated at about $45, so I paused it for cost. I then trained on the same reward with <b>expert iteration (rejection-sampling fine-tuning)</b>: 444 sampled research attempts, the 72 the grader passed, and LoRA fine-tuning on whole multi-turn trajectories of up to 48K tokens. Completing GRPO and hint-guided sampling come in Part 3.</li>
 </ol>
 
 <h3>What Part 1 found</h3>
@@ -210,7 +210,7 @@
 </ul>
 
 <h2>Finding 3: one round of rejection-sampling fine-tuning</h2>
-<p>With no budget for full online RL, I used the simplest form of RL from a verifier: sample the model several times per training task, keep attempts the grader scores at least 0.5, and fine-tune on them (expert iteration). Formally this is a policy gradient on log P(success) with no negative signal.</p>
+<p>With the GRPO run paused for cost, I post-trained with expert iteration on the same verifiable reward: sample the model several times per training task, keep the attempts the grader scores at least 0.5, and fine-tune on them. It is a policy-gradient method in its own right, on log P(success), but without GRPO's negative signal from failed attempts.</p>
 <ul class="tight">
   <li><b>Sampling:</b> 444 attempts on training tasks, 86 passed (19%). Passes were concentrated on clean and proxy tasks; only 3 of 117 attempts on outlier tasks passed, so that trap was barely represented.</li>
   <li><b>Training:</b> LoRA rank 32 on the language-model layers, two epochs on 61 whole trajectories up to 48K tokens, with the loss only on the model's own tokens.</li>
