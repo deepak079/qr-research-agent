@@ -32,6 +32,8 @@
   .part-banner .part-label { margin: 0; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: #1b64be; font-weight: 600; }
   .part-banner h2.part-title { margin: .15rem 0 0; padding: 0; border: none; font-size: 1.55rem; }
   .part-banner .part-sub { margin: .35rem 0 0; color: #444; font-size: .98rem; font-style: italic; }
+  ul.deliver { margin: .35rem 0 .45rem; padding-left: 1.2rem; }
+  ul.deliver li { margin: .1rem 0; }
   .status { display: inline-block; font-size: .78rem; color: #1b64be; background: #eaf2fd; border-radius: 999px; padding: .05rem .55rem; margin-left: .25rem; white-space: nowrap; }
   .results { display: grid; gap: .9rem; margin: .5rem 0 0; padding: 0; list-style: none; counter-reset: r; }
   .results li { background: var(--tint); border-radius: 8px; padding: .9rem 1.1rem .9rem 3.1rem; position: relative; }
@@ -75,7 +77,13 @@
 <h3>The approach</h3>
 <p>I treat good research behavior as something an open model can learn: build tasks where an agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way. Part 1 takes the first step on each:</p>
 <ol class="approach">
-  <li><b>An environment with a verifiable reward.</b> Synthetic research tasks whose truth is known, so a verdict, an effect estimate and a forecast can each be scored exactly.</li>
+  <li><b>An environment with a verifiable reward.</b> Each task gives the agent a hypothesis, for example <i>"short interest predicts next-month stock returns"</i>, and ten years of monthly data on 500 stocks with ten firm characteristics. The data is simulated from a known model (after Gu, Kelly and Xiu 2020), so the truth is known: whether the characteristic really predicts returns, by how much, and what returns look like in the months after the data ends. The agent works in a sandboxed shell with Python, like a researcher at a terminal, and must deliver:
+    <ul class="deliver">
+      <li>the probability that the hypothesis is true</li>
+      <li>the size of the effect, with a 90% interval</li>
+      <li>a script that forecasts returns for months it has never seen</li>
+    </ul>
+    Two thirds of the tasks hide a data problem that a careful researcher would catch: a look-ahead leak, a signal that has decayed, data-error outliers, or a characteristic that is only a proxy for another. Each deliverable is scored against the truth (<a href="#environment">details below</a>).</li>
   <li><b>Reference points.</b> A frontier agent and scripted statistical methods on the same tasks, to see what good research looks like and where models fail.</li>
   <li><b>Post-training an open model on that reward.</b> A first round of the simplest form of RL from a verifier, rejection-sampling fine-tuning. Stronger training signals, hint-guided sampling and online RL, come in Part 3.</li>
 </ol>
@@ -89,7 +97,7 @@
   </ol>
 </section>
 
-<h2>The environment</h2>
+<h2 id="environment">The environment</h2>
 <p>Real returns cannot grade a research agent: a single backtest is dominated by noise, and language models may have seen the outcomes during pretraining. So every task is generated from a known data-generating process. The agent sees realistic data; the grader knows the truth: whether the hypothesis holds, the true effect size, and the true expected-return function in later months.</p>
 <p>Each task is a monthly panel of 500 stocks over 120 training months, with 10 firm characteristics converted to cross-sectional ranks. The agent is asked whether one characteristic predicts next-month returns in the months after its data ends. The design follows the simulation study in Gu, Kelly and Xiu (2020): the true expected return is linear in some characteristics and nonlinear in others, with heavy-tailed noise, a market factor and an unpriced factor that inflates naive t-statistics. Half the tasks are null. On the rest, the target's effect is set to a Fama-MacBeth t-statistic of 1 to 4, so some real effects are barely detectable.</p>
 
