@@ -102,7 +102,7 @@
       </li>
     </ul>
   </li>
-  <li><b>Post-training an open model on that reward.</b> I built a multi-turn <b>GRPO</b> pipeline with SkyRL: the agent's research attempts run inside the sandboxed tasks, and every turn's tokens and log-probabilities are recorded for policy-gradient updates. Rollouts, rewards and the log-probability pass all ran on a single NVIDIA RTX A6000 (48 GB; one step took about 40 minutes), but the policy update needed about 1 GB more GPU memory than the card had. A full run needs one H100 (80 GB) for about 14 hours, so I paused it there. I then trained on the same reward with <b>expert iteration (rejection-sampling fine-tuning)</b>: 444 sampled research attempts, the 72 the grader passed, and LoRA fine-tuning on whole multi-turn trajectories of up to 48K tokens. Completing GRPO and hint-guided sampling come in Part 3.</li>
+  <li><b>Post-training an open model on that reward.</b> I built a multi-turn <b>GRPO</b> pipeline with SkyRL: the agent's research attempts run inside the sandboxed tasks, and every turn's tokens and log-probabilities are recorded for policy-gradient updates. Rollouts, rewards and the log-probability pass all ran on a single NVIDIA RTX A6000 (48 GB) with 14 vCPUs and 100 GB of RAM (one step took about 40 minutes), but the policy update needed about 1 GB more GPU memory than the card had. A full run needs one H100 (80 GB) for about 14 hours, so I paused it there. I then trained on the same reward with <b>expert iteration (rejection-sampling fine-tuning)</b>: 444 sampled research attempts, the 72 the grader passed, and LoRA fine-tuning on whole multi-turn trajectories of up to 48K tokens. Completing GRPO and hint-guided sampling come in Part 3.</li>
 </ol>
 
 <h3>What Part 1 found</h3>
@@ -245,7 +245,7 @@
 </figure>
 
 <h2>Compute</h2>
-<p>About 25 GPU-hours on single NVIDIA RTX A6000 instances (48 GB), across three sessions of sampling, training and evaluation, with Claude running through a standard subscription. Everything ran on one laptop plus one or two rented GPUs at a time.</p>
+<p>About 25 GPU-hours on single NVIDIA RTX A6000 instances (48 GB GPU, 14 vCPUs, 100 GB RAM), across three sessions of sampling, training and evaluation, with Claude running through a standard subscription. Everything ran on one laptop plus one or two rented GPUs at a time.</p>
 
 <div class="part-banner">
   <p class="part-label">The series</p>
