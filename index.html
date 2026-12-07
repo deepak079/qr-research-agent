@@ -108,9 +108,9 @@
   </ol>
 </section>
 
-<h2 id="environment">The environment</h2>
-<p>Real returns cannot grade a research agent: a single backtest is dominated by noise, and language models may have seen the outcomes during pretraining. So every task is generated from a known data-generating process. The agent sees realistic data; the grader knows the truth: whether the hypothesis holds, the true effect size, and the true expected-return function in later months.</p>
-<p>Each task is a monthly panel of 500 stocks over 120 training months, with 10 firm characteristics converted to cross-sectional ranks. The agent is asked whether one characteristic predicts next-month returns in the months after its data ends. The design follows the simulation study in Gu, Kelly and Xiu (2020): the true expected return is linear in some characteristics and nonlinear in others, with heavy-tailed noise, a market factor and an unpriced factor that inflates naive t-statistics. Half the tasks are null. On the rest, the target's effect is set to a Fama-MacBeth t-statistic of 1 to 4, so some real effects are barely detectable.</p>
+<h2 id="environment">The environment in detail</h2>
+<p>Real returns cannot grade a research agent: a single backtest is dominated by noise, and language models may have seen the outcomes during pretraining. So every task is simulated, and the grader holds the truth.</p>
+<p>The simulation follows Gu, Kelly and Xiu (2020). Characteristics are persistent and ranked within each month, and the true expected return is linear in some characteristics and nonlinear in others. Returns add a market factor, heavy-tailed noise, and an unpriced factor whose loadings depend on the target, which inflates naive t-statistics. About 2% of characteristic values are missing. Half the tasks are null; on the rest, the target's effect is set to a Fama-MacBeth t-statistic of 1 to 4, so some real effects are barely detectable. Forecasts are scored on 60 later months, after a one-month gap.</p>
 
 <figure>
 <svg viewBox="0 0 760 300" role="img" aria-label="How a task is generated, solved and graded">
