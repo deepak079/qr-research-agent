@@ -70,7 +70,7 @@
   <h2 class="part-title">Post-training an LLM for good research behavior</h2>
   <p class="part-sub">Reinforcement learning from a verifiable reward, on research tasks with a hidden ground truth</p>
 </div>
-<p>Part 1 isolates the testing step: given a hypothesis and a dataset, what does <b>good research behavior</b> look like? Check the data for problems, choose an appropriate test, decide whether the evidence supports the hypothesis, state the effect with honest uncertainty, and deliver forecasting code that works. I score that behavior against a hidden truth, then try to teach it to an open model. The hypothesis is always provided; forming hypotheses comes in Part 5.</p>
+<p>Part 1 isolates the testing step: given a hypothesis and a dataset, what does <b>good research behavior</b> look like? Check the data for problems, choose an appropriate test, decide whether the evidence supports the hypothesis, state the effect with honest uncertainty, and deliver forecasting code that works. I score that behavior against a hidden truth, then try to teach it to an open model. Deciding which hypotheses are worth testing comes in Part 5.</p>
 
 <h3>The approach</h3>
 <p>I treat good research behavior as something an open model can learn: build tasks where an agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way. Part 1 takes the first step on each:</p>
