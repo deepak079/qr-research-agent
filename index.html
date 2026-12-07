@@ -102,7 +102,7 @@
       </li>
     </ul>
   </li>
-  <li><b>Post-training an open model on that reward.</b> I built a multi-turn <b>GRPO</b> pipeline with SkyRL: the agent's research attempts run inside the sandboxed tasks, and every turn's tokens and log-probabilities are recorded for policy-gradient updates. Rollouts, rewards and the log-probability pass all ran on a single 48 GB GPU (one step took about 40 minutes), but the policy update needed about 1 GB more memory than the card had. Finishing on an 80 GB GPU was estimated at about $45, so I paused it for cost. I then trained on the same reward with <b>expert iteration (rejection-sampling fine-tuning)</b>: 444 sampled research attempts, the 72 the grader passed, and LoRA fine-tuning on whole multi-turn trajectories of up to 48K tokens. Completing GRPO and hint-guided sampling come in Part 3.</li>
+  <li><b>Post-training an open model on that reward.</b> I built a multi-turn <b>GRPO</b> pipeline with SkyRL: the agent's research attempts run inside the sandboxed tasks, and every turn's tokens and log-probabilities are recorded for policy-gradient updates. Rollouts, rewards and the log-probability pass all ran on a single NVIDIA RTX A6000 (48 GB; one step took about 40 minutes), but the policy update needed about 1 GB more GPU memory than the card had. A full run needs one H100 (80 GB) for about 14 hours, so I paused it there. I then trained on the same reward with <b>expert iteration (rejection-sampling fine-tuning)</b>: 444 sampled research attempts, the 72 the grader passed, and LoRA fine-tuning on whole multi-turn trajectories of up to 48K tokens. Completing GRPO and hint-guided sampling come in Part 3.</li>
 </ol>
 
 <h3>What Part 1 found</h3>
@@ -210,7 +210,7 @@
 </ul>
 
 <h2>Finding 3: one round of rejection-sampling fine-tuning</h2>
-<p>With the GRPO run paused for cost, I post-trained with expert iteration on the same verifiable reward: sample the model several times per training task, keep the attempts the grader scores at least 0.5, and fine-tune on them. It is a policy-gradient method in its own right, on log P(success), but without GRPO's negative signal from failed attempts.</p>
+<p>With the GRPO run paused until it can move to an 80 GB GPU, I post-trained with expert iteration on the same verifiable reward: sample the model several times per training task, keep the attempts the grader scores at least 0.5, and fine-tune on them. It is a policy-gradient method in its own right, on log P(success), but without GRPO's negative signal from failed attempts.</p>
 <ul class="tight">
   <li><b>Sampling:</b> 444 attempts on training tasks, 86 passed (19%). Passes were concentrated on clean and proxy tasks; only 3 of 117 attempts on outlier tasks passed, so that trap was barely represented.</li>
   <li><b>Training:</b> LoRA rank 32 on the language-model layers, two epochs on 61 whole trajectories up to 48K tokens, with the loss only on the model's own tokens.</li>
@@ -244,8 +244,8 @@
   <figcaption>Training loss over the 16 optimizer steps. The loss is low from the start because the model trains on its own samples; the useful signal is the shift toward the passing ones.</figcaption>
 </figure>
 
-<h2>What it cost</h2>
-<p>About $30 of rented GPU time on single RTX A6000 instances, across three sessions, including sampling, training and evaluation. Claude ran through a standard subscription. Everything ran on one laptop plus one or two rented GPUs at a time.</p>
+<h2>Compute</h2>
+<p>About 25 GPU-hours on single NVIDIA RTX A6000 instances (48 GB), across three sessions of sampling, training and evaluation, with Claude running through a standard subscription. Everything ran on one laptop plus one or two rented GPUs at a time.</p>
 
 <div class="part-banner">
   <p class="part-label">The series</p>
@@ -255,7 +255,7 @@
 <ol class="series">
   <li class="current"><b>Part 1: post-training an LLM for good research behavior.</b> Given a hypothesis and data, does an agent reach the right conclusion, and can training make an open model more reliable? <span class="status">This page</span></li>
   <li><b>Part 2: choosing the right method.</b> The target's own effect is always linear today, so no task rewards noticing that a linear test is the wrong tool. Next: threshold and U-shaped effects that fool linear tests, sparse versus dense signals, low-rank structure across horizons, and scoring estimator-selection regret against the hidden truth, with some forms held out to test generalization.</li>
-  <li><b>Part 3: stronger training signals.</b> Hint-guided sampling: sample trap tasks with a hint ("compare the lagged characteristic"), keep passing attempts, and train on them without the hint, so the model learns to run the check unprompted. Then online RL: GRPO with a learned turn-level critic also pushes down bad habits, which filtering cannot do; estimated at about $45 on one 80 GB GPU with the pipeline built here.</li>
+  <li><b>Part 3: stronger training signals.</b> Hint-guided sampling: sample trap tasks with a hint ("compare the lagged characteristic"), keep passing attempts, and train on them without the hint, so the model learns to run the check unprompted. Then online RL: GRPO with a learned turn-level critic also pushes down bad habits, which filtering cannot do; with the pipeline built here, a full run takes about 14 hours on one H100 (80 GB).</li>
   <li><b>Part 4: learning from experience.</b> Frontier models already know every check; they lack consistency. A playbook that Claude writes and refines from grader feedback on training tasks, frozen before evaluation, tests whether memory and context engineering can close that gap without training, on exactly the same tasks.</li>
   <li><b>Part 5: forming hypotheses.</b> In Part 1 the hypothesis is given. Next, the agent chooses what to test among many candidate characteristics, and the score accounts for multiple testing, so a search that tries 50 ideas and reports the best one is penalized as data snooping.</li>
 </ol>
