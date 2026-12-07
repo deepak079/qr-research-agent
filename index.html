@@ -57,25 +57,15 @@
 <header>
   <p class="kicker">Research log · December 2026</p>
   <h1>Toward an autonomous alpha-research agent</h1>
-  <p class="lede">This project and its experiments reflect my ideas on how alpha research could be done in the future, when AI agents carry out much of the work. It is an attempt to understand where the bottlenecks will be, and to identify the real research problems that have to be solved before such agents can be trusted. The long-term goal is an agent that does quantitative research on its own: forming hypotheses about what predicts returns, testing them, and reporting what the evidence supports. This page is a log of the first steps.</p>
-  <p class="byline">By <a href="https://github.com/deepak079">deepak079</a>. Figures and data on this page are generated from the result files in this repository.</p>
-</header>
-
-<h2 class="first">Quantitative research in the AI era</h2>
+  <p class="lede">This project and its experiments reflect my ideas on how alpha research could be done in the future, when AI agents carry out much of the work. It is an attempt to understand where the bottlenecks will be, and to identify the real research problems that have to be solved before such agents can be trusted.</p>
 <p>Today, alpha research is done largely by humans. Ideas come from economic intuition or from a finding in a research paper. A researcher formulates the idea for the data available, guided by an understanding of the mechanism that produces the returns, derives the relevant features and backtests them. If the strategy doesn't work, the idea is reformulated or thrown away; if it does, it becomes part of the portfolio. Each cycle takes a lot of time.</p>
-<p>Recent LLMs can already carry out this iterative process when given careful instructions, which still requires a human in the loop. I think it is a matter of time before they can run it autonomously, so that a portfolio manager has a research agent that works on its own with very little supervision.</p>
+<p>Recent LLMs can already carry out much of this iterative process when given careful instructions, which still requires a human in the loop. I think it is a matter of time before they can run it autonomously: a portfolio manager would have a research agent that forms hypotheses, tests them and reports what the evidence supports, with very little supervision. That agent is my long-term goal.</p>
 <p>There is a catch. An agent can test far more ideas than a researcher, but there is still only one history of market returns, and the more ideas are tested on it, the more will look good by chance. So an agent's value depends less on how many ideas it can try than on its judgment: whether it can tell a real effect from noise or a data problem, and how honestly it reports what it doesn't know.</p>
 <p>In this series I try to understand where LLMs are really good at this work, where the gaps remain, and how to close them. Part 1 compares agents on research tasks, measures how often and how they fail, and describes the main challenges I faced along the way.</p>
+<p class="byline">By <a href="https://github.com/deepak079">deepak079</a>. Figures and data on this page are generated from the result files in this repository.</p>
+</header>
 
-<h2>The approach</h2>
-<p>I treat research skill as something an open model can learn: build tasks where an agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way.</p>
-<ol class="approach">
-  <li><b>An environment with a verifiable reward.</b> Synthetic research tasks whose truth is known, so a verdict, an effect estimate and a forecast can each be scored exactly. <span class="status">Built in Part 1</span></li>
-  <li><b>Reference points.</b> A frontier agent and scripted statistical methods on the same tasks, to see what good research looks like and where models fail. <span class="status">Measured in Part 1</span></li>
-  <li><b>Post-training an open model on that reward.</b> Starting with the simplest form of RL from a verifier, rejection-sampling fine-tuning, then hint-guided sampling and online RL. <span class="status">First round in Part 1</span></li>
-</ol>
-
-<h2>The series</h2>
+<h2 class="first">The series</h2>
 <ol class="series">
   <li class="current"><b>Part 1: measuring research judgment.</b> Given a hypothesis and data, can an agent reach the right conclusion? <span class="status">This page</span></li>
   <li><b>Part 2: choosing the right method.</b> Tasks where the right test depends on the data.</li>
@@ -89,6 +79,14 @@
   <h2 class="part-title">Measuring research judgment</h2>
 </div>
 <p>Part 1 isolates the testing step, which I call <b>research judgment</b>: given a hypothesis and a dataset, decide whether the evidence supports it, catch problems in the data, and state the effect with honest uncertainty. The hypothesis is always provided; forming hypotheses comes in Part 5.</p>
+
+<h3>The approach</h3>
+<p>I treat research judgment as a skill an open model can learn: build tasks where an agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way. Part 1 takes the first step on each:</p>
+<ol class="approach">
+  <li><b>An environment with a verifiable reward.</b> Synthetic research tasks whose truth is known, so a verdict, an effect estimate and a forecast can each be scored exactly.</li>
+  <li><b>Reference points.</b> A frontier agent and scripted statistical methods on the same tasks, to see what good research looks like and where models fail.</li>
+  <li><b>Post-training an open model on that reward.</b> A first round of the simplest form of RL from a verifier, rejection-sampling fine-tuning. Hint-guided sampling and online RL come in Part 3.</li>
+</ol>
 
 <h3>What Part 1 found</h3>
 <section aria-label="Key results">
