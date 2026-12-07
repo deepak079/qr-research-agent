@@ -70,7 +70,6 @@
   <h2 class="part-title">Post-training an LLM for good research behavior</h2>
   <p class="part-sub">Reinforcement learning from a verifiable reward, on research tasks with a hidden ground truth</p>
 </div>
-<p>There is a catch with an autonomous research agent. It can test far more ideas than a researcher, but there is still only one history of market returns, and the more ideas are tested on it, the more will look good by chance. So an agent's value depends less on how many ideas it can try than on its judgment: whether it can tell a real effect from noise or a data problem, and how honestly it reports what it doesn't know.</p>
 <p>Part 1 isolates the testing step: given a hypothesis and a dataset, what does <b>good research behavior</b> look like? Check the data for problems, choose an appropriate test, decide whether the evidence supports the hypothesis, state the effect with honest uncertainty, and deliver forecasting code that works. I score that behavior against a hidden truth, then try to teach it to an open model. The hypothesis is always provided; forming hypotheses comes in Part 5.</p>
 
 <h3>The approach</h3>
