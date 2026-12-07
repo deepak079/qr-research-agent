@@ -84,7 +84,18 @@
       <li>a script that forecasts returns for months it has never seen</li>
     </ul>
     Two thirds of the tasks hide a data problem that a careful researcher would catch: a look-ahead leak, a signal that has decayed, data-error outliers, or a characteristic that is only a proxy for another. Each deliverable is scored against the truth (<a href="#environment">details below</a>).</li>
-  <li><b>Reference points.</b> A frontier agent and scripted statistical methods on the same tasks, to see what good research looks like and where models fail.</li>
+  <li><b>Reference points.</b> The same 96 evaluation tasks are run by agents and by scripted baselines, to see what good research looks like and where each kind of model fails.
+    <ul class="deliver">
+      <li><b>Agents.</b> Claude Sonnet, a frontier model, in Anthropic's Claude Code harness. Open models served with vLLM and driven by Harbor's terminus-2 harness: Qwen3-8B, Qwen3.5-4B and Qwen3.5-9B. The smaller two ran on a 16-task subset, to choose which model to train.</li>
+      <li><b>Scripted baselines,</b> with no LLM:
+        <ul class="deliver">
+          <li><i>Fama-MacBeth</i>, the textbook test: monthly cross-sectional regressions on all ten characteristics, then the target's average slope and its t-statistic. Nothing else.</li>
+          <li><i>Calibrated Fama-MacBeth</i>: the same estimate, with the t-statistic turned into a calibrated probability.</li>
+          <li><i>careful</i>: Fama-MacBeth after the checks a careful researcher would run (winsorizing returns, comparing the target with its lagged value to detect look-ahead, comparing the two halves of the sample), with a calibrated probability. It was written knowing which traps exist, so it is an informed upper reference, not a blind researcher.</li>
+        </ul>
+      </li>
+    </ul>
+  </li>
   <li><b>Post-training an open model on that reward.</b> A first round of the simplest form of RL from a verifier, rejection-sampling fine-tuning. Stronger training signals, hint-guided sampling and online RL, come in Part 3.</li>
 </ol>
 
@@ -163,7 +174,7 @@
 <h2>Finding 1: frontier agent vs. scripted baselines</h2>
 <figure>
   <img src="figures/traps.svg" alt="Dot plot of mean reward by trap type for Claude Sonnet, the careful script, Fama-MacBeth and Qwen3.5-9B. Sonnet and careful score between 0.35 and 0.65 on most traps; Fama-MacBeth drops to -0.47 on leak and -0.97 on decay; Qwen3.5-9B is negative everywhere.">
-  <figcaption>Mean reward on the 96 evaluation tasks, by trap. <code>careful</code> is a fixed script that winsorizes, tests the lagged target and controls for the other characteristics; Fama-MacBeth is the textbook test with nothing else.</figcaption>
+  <figcaption>Mean reward on the 96 evaluation tasks, by trap. <code>careful</code> is a fixed script that winsorizes returns, tests the lagged target and checks stability across the sample; Fama-MacBeth is the textbook test with nothing else. Both use linear forecasts.</figcaption>
 </figure>
 <div class="table-wrap"><table>
   <tr><th></th><th class="num">Reward</th><th class="num">No trap</th><th class="num">Proxy</th><th class="num">Leak</th><th class="num">Outliers</th><th class="num">Decay</th><th class="num">False pos.</th><th class="num">Power</th></tr>
