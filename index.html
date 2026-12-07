@@ -104,7 +104,7 @@
   </li>
   <li><b>Post-training an open model on that reward.</b> Two methods, both on the same verifiable reward:
     <ul class="deliver">
-      <li><i>GRPO (online RL), attempted.</i> I built a multi-turn GRPO pipeline with SkyRL: the agent's research attempts run inside the sandboxed tasks, and every turn's tokens and log-probabilities are recorded for policy-gradient updates. Rollouts, rewards and the log-probability pass all ran on a single NVIDIA RTX A6000 (48 GB) with 14 vCPUs and 100 GB of RAM, at about 40 minutes per step, but the policy update needed about 1 GB more GPU memory than the card had, so the run stopped there. A full run needs one H100 (80 GB) for about 14 hours.</li>
+      <li><i>GRPO (online RL), attempted.</i> I built a multi-turn GRPO pipeline with SkyRL: the agent's research attempts run inside the sandboxed tasks, and every turn's tokens and log-probabilities are recorded for policy-gradient updates. Rollouts, rewards and the log-probability pass all ran on a single NVIDIA RTX A6000 (48 GB) with 14 vCPUs and 100 GB of RAM, at about 40 minutes per step, but its 48 GB of GPU memory was not sufficient for the policy update, so the run stopped there. A full run needs one H100 (80 GB) for about 14 hours.</li>
       <li><i>Expert iteration (rejection-sampling fine-tuning), completed.</i> 444 sampled research attempts on training tasks, the 72 the grader passed, and LoRA fine-tuning on whole multi-turn trajectories of up to 48K tokens, evaluated on the same 96 tasks as every other agent.</li>
     </ul>
     Completing GRPO and hint-guided sampling come in Part 3.</li>
