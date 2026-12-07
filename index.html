@@ -15,7 +15,7 @@
   body { margin: 0; color: var(--ink); background: #fff; font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
   main { max-width: var(--measure); margin: 0 auto; padding: 3.5rem 1.25rem 5rem; }
   header p.kicker { margin: 0 0 .5rem; color: var(--quiet); font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; }
-  h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 .35rem; letter-spacing: -.01em; }
+  h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 1rem; letter-spacing: -.01em; }
   p.subtitle { font-size: 1.3rem; color: #333; margin: 0 0 1.1rem; font-weight: 500; }
   h2 { font-size: 1.4rem; margin: 3.2rem 0 .8rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); }
   h3 { font-size: 1.08rem; margin: 2rem 0 .5rem; }
@@ -25,6 +25,12 @@
   h2.first { border-top: none; margin-top: 1.5rem; padding-top: 0; }
   ol.approach { padding-left: 1.3rem; margin: 0 0 .5rem; }
   ol.approach li { margin: .45rem 0; padding-left: .2rem; }
+  ol.series { padding-left: 1.3rem; margin: 0; }
+  ol.series li { margin: .35rem 0; padding-left: .2rem; color: #444; }
+  ol.series li.current { color: var(--ink); }
+  .part-banner { margin: 3.2rem 0 1rem; padding: 1.1rem 1.25rem; background: #f2f7fe; border-left: 4px solid var(--accent); border-radius: 6px; }
+  .part-banner .part-label { margin: 0; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: #1b64be; font-weight: 600; }
+  .part-banner h2.part-title { margin: .15rem 0 0; padding: 0; border: none; font-size: 1.55rem; }
   .status { display: inline-block; font-size: .78rem; color: #1b64be; background: #eaf2fd; border-radius: 999px; padding: .05rem .55rem; margin-left: .25rem; white-space: nowrap; }
   .results { display: grid; gap: .9rem; margin: .5rem 0 0; padding: 0; list-style: none; counter-reset: r; }
   .results li { background: var(--tint); border-radius: 8px; padding: .9rem 1.1rem .9rem 3.1rem; position: relative; }
@@ -51,8 +57,7 @@
 <header>
   <p class="kicker">Research log · December 2026</p>
   <h1>Toward an autonomous alpha-research agent</h1>
-  <p class="subtitle">Part 1: measuring research judgment</p>
-  <p class="lede">My goal is an AI agent that does quantitative research on its own: forming hypotheses about what predicts returns, testing them and reporting what the evidence supports. Part 1 isolates the testing step, which I call <b>research judgment</b>: given a hypothesis and a dataset, decide whether the evidence supports it, catch problems in the data, and state the effect with honest uncertainty. My approach is to treat this judgment as a skill an open model can learn: build tasks where the agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way.</p>
+  <p class="lede">My goal is an AI agent that does quantitative research on its own: forming hypotheses about what predicts returns, testing them and reporting what the evidence supports. My approach is to treat research skill as something an open model can learn: build tasks where an agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way. This is a log of building it, one part at a time.</p>
   <p class="byline">By <a href="https://github.com/deepak079">deepak079</a>. Figures and data on this page are generated from the result files in this repository.</p>
 </header>
 
@@ -63,7 +68,22 @@
   <li><b>Post-training an open model on that reward.</b> Starting with the simplest form of RL from a verifier, rejection-sampling fine-tuning, then hint-guided sampling and online RL. <span class="status">First round in Part 1</span></li>
 </ol>
 
-<h2>What Part 1 found</h2>
+<h2>The series</h2>
+<ol class="series">
+  <li class="current"><b>Part 1: measuring research judgment.</b> Given a hypothesis and data, can an agent reach the right conclusion? <span class="status">This page</span></li>
+  <li><b>Part 2: choosing the right method.</b> Tasks where the right test depends on the data.</li>
+  <li><b>Part 3: training research habits.</b> Targeted training data and online RL.</li>
+  <li><b>Part 4: learning from experience.</b> Memory and context versus training the weights.</li>
+  <li><b>Part 5: forming hypotheses.</b> Choosing what to test, with multiple testing accounted for.</li>
+</ol>
+
+<div class="part-banner">
+  <p class="part-label">Part 1</p>
+  <h2 class="part-title">Measuring research judgment</h2>
+</div>
+<p>Part 1 isolates the testing step, which I call <b>research judgment</b>: given a hypothesis and a dataset, decide whether the evidence supports it, catch problems in the data, and state the effect with honest uncertainty. The hypothesis is always provided; forming hypotheses comes in Part 5.</p>
+
+<h3>What Part 1 found</h3>
 <section aria-label="Key results">
   <ol class="results">
     <li><b>Claude Sonnet nearly matches a hand-written checklist, but catches traps inconsistently.</b>It scores 0.47 against 0.50 for a script that runs every check, and 0.04 for textbook Fama-MacBeth, which reports a false effect on 83% of null tasks. Sonnet's misses are lapses in diligence: it runs a lag test on one leaked dataset and skips it on another.</li>
@@ -205,7 +225,13 @@
   <figcaption>Training loss over the 16 optimizer steps. The loss is low from the start because the model trains on its own samples; the useful signal is the shift toward the passing ones.</figcaption>
 </figure>
 
-<h2>What comes next</h2>
+<h2>What it cost</h2>
+<p>About $30 of rented GPU time on single RTX A6000 instances, across three sessions, including sampling, training and evaluation. Claude ran through a standard subscription. Everything ran on one laptop plus one or two rented GPUs at a time.</p>
+
+<div class="part-banner">
+  <p class="part-label">Parts 2–5</p>
+  <h2 class="part-title">What comes next</h2>
+</div>
 <p>Part 1 built the measurement. The next parts use it to build the agent.</p>
 <ul class="tight">
   <li><b>Part 2: tasks that reward choosing a method.</b> The target's own effect is always linear today, so no task rewards noticing that a linear test is the wrong tool. Next: threshold and U-shaped effects that fool linear tests, sparse versus dense signals, low-rank structure across horizons, and scoring estimator-selection regret against the hidden truth, with some forms held out to test generalization.</li>
@@ -215,9 +241,6 @@
   <li><b>Part 5: forming hypotheses.</b> In Part 1 the hypothesis is given. Next, the agent chooses what to test among many candidate characteristics, and the score accounts for multiple testing, so a search that tries 50 ideas and reports the best one is penalized as data snooping.</li>
   <li><b>Throughout: lower-noise evaluation.</b> Repeating each evaluation task two or three times, to detect differences of about 0.1.</li>
 </ul>
-
-<h2>What it cost</h2>
-<p>About $30 of rented GPU time on single RTX A6000 instances, across three sessions, including sampling, training and evaluation. Claude ran through a standard subscription. Everything ran on one laptop plus one or two rented GPUs at a time.</p>
 
 <footer>
   <p>The environment generator, grader, training pipeline and evaluation tooling are in a private repository, available on request. This repository contains the result data in <code>data/</code> and the script that draws every figure, <code>make_figures.py</code>.</p>
