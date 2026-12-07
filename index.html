@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Toward an autonomous alpha-research agent · Part 1: measuring research judgment</title>
-<meta name="description" content="Part 1 of building an autonomous alpha-research agent: an environment with a hidden ground truth that scores research judgment, used to measure a frontier model, an open 9B model and a first round of post-training.">
+<title>Toward an autonomous alpha-research agent · Part 1: learning good research behavior</title>
+<meta name="description" content="Part 1 of building an autonomous alpha-research agent: an environment with a hidden ground truth that scores research behavior, used to evaluate a frontier model and an open 9B model, and to post-train the open model.">
 <style>
   :root {
     --ink: #191919; --quiet: #5c5c5c; --rule: #e3e3e3; --tint: #f6f7f9; --accent: #257de0;
@@ -66,17 +66,17 @@
 
 <div class="part-banner">
   <p class="part-label">Part 1</p>
-  <h2 class="part-title">Measuring research judgment</h2>
+  <h2 class="part-title">Learning good research behavior</h2>
 </div>
 <p>There is a catch with an autonomous research agent. It can test far more ideas than a researcher, but there is still only one history of market returns, and the more ideas are tested on it, the more will look good by chance. So an agent's value depends less on how many ideas it can try than on its judgment: whether it can tell a real effect from noise or a data problem, and how honestly it reports what it doesn't know.</p>
-<p>Part 1 isolates the testing step, which I call <b>research judgment</b>: given a hypothesis and a dataset, decide whether the evidence supports it, catch problems in the data, and state the effect with honest uncertainty. The hypothesis is always provided; forming hypotheses comes in Part 5.</p>
+<p>Part 1 isolates the testing step: given a hypothesis and a dataset, what does <b>good research behavior</b> look like? Check the data for problems, choose an appropriate test, decide whether the evidence supports the hypothesis, state the effect with honest uncertainty, and deliver forecasting code that works. I score that behavior against a hidden truth, then try to teach it to an open model. The hypothesis is always provided; forming hypotheses comes in Part 5.</p>
 
 <h3>The approach</h3>
-<p>I treat research judgment as a skill an open model can learn: build tasks where an agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way. Part 1 takes the first step on each:</p>
+<p>I treat good research behavior as something an open model can learn: build tasks where an agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way. Part 1 takes the first step on each:</p>
 <ol class="approach">
   <li><b>An environment with a verifiable reward.</b> Synthetic research tasks whose truth is known, so a verdict, an effect estimate and a forecast can each be scored exactly.</li>
   <li><b>Reference points.</b> A frontier agent and scripted statistical methods on the same tasks, to see what good research looks like and where models fail.</li>
-  <li><b>Post-training an open model on that reward.</b> A first round of the simplest form of RL from a verifier, rejection-sampling fine-tuning. Hint-guided sampling and online RL come in Part 3.</li>
+  <li><b>Post-training an open model on that reward.</b> A first round of the simplest form of RL from a verifier, rejection-sampling fine-tuning. Stronger training signals, hint-guided sampling and online RL, come in Part 3.</li>
 </ol>
 
 <h3>What Part 1 found</h3>
@@ -88,11 +88,8 @@
   </ol>
 </section>
 
-<h2>Why a hidden ground truth</h2>
-<p>Scoring a research agent on real returns does not work. A single backtest is dominated by noise, and language models may have seen the outcomes during pretraining. What makes research hard is mostly judgment: choosing a test, spotting a data problem, stating honest uncertainty. Real data cannot grade that, because nobody knows the right answer.</p>
-<p>So every task here is generated from a known data-generating process. The agent sees realistic data. The grader knows the truth: whether the hypothesis holds, the true effect size, and the true expected-return function in later months.</p>
-
 <h2>The environment</h2>
+<p>Real returns cannot grade a research agent: a single backtest is dominated by noise, and language models may have seen the outcomes during pretraining. So every task is generated from a known data-generating process. The agent sees realistic data; the grader knows the truth: whether the hypothesis holds, the true effect size, and the true expected-return function in later months.</p>
 <p>Each task is a monthly panel of 500 stocks over 120 training months, with 10 firm characteristics converted to cross-sectional ranks. The agent is asked whether one characteristic predicts next-month returns in the months after its data ends. The design follows the simulation study in Gu, Kelly and Xiu (2020): the true expected return is linear in some characteristics and nonlinear in others, with heavy-tailed noise, a market factor and an unpriced factor that inflates naive t-statistics. Half the tasks are null. On the rest, the target's effect is set to a Fama-MacBeth t-statistic of 1 to 4, so some real effects are barely detectable.</p>
 
 <figure>
@@ -230,9 +227,9 @@
 </div>
 <p>Part 1 built the measurement. The next parts use it to build the agent.</p>
 <ol class="series">
-  <li class="current"><b>Part 1: measuring research judgment.</b> Given a hypothesis and data, can an agent reach the right conclusion? <span class="status">This page</span></li>
+  <li class="current"><b>Part 1: learning good research behavior.</b> Given a hypothesis and data, does an agent reach the right conclusion, and can training make an open model more reliable? <span class="status">This page</span></li>
   <li><b>Part 2: choosing the right method.</b> The target's own effect is always linear today, so no task rewards noticing that a linear test is the wrong tool. Next: threshold and U-shaped effects that fool linear tests, sparse versus dense signals, low-rank structure across horizons, and scoring estimator-selection regret against the hidden truth, with some forms held out to test generalization.</li>
-  <li><b>Part 3: training research habits.</b> Hint-guided sampling: sample trap tasks with a hint ("compare the lagged characteristic"), keep passing attempts, and train on them without the hint, so the model learns to run the check unprompted. Then online RL: GRPO with a learned turn-level critic also pushes down bad habits, which filtering cannot do; estimated at about $45 on one 80 GB GPU with the pipeline built here.</li>
+  <li><b>Part 3: stronger training signals.</b> Hint-guided sampling: sample trap tasks with a hint ("compare the lagged characteristic"), keep passing attempts, and train on them without the hint, so the model learns to run the check unprompted. Then online RL: GRPO with a learned turn-level critic also pushes down bad habits, which filtering cannot do; estimated at about $45 on one 80 GB GPU with the pipeline built here.</li>
   <li><b>Part 4: learning from experience.</b> Frontier models already know every check; they lack consistency. A playbook that Claude writes and refines from grader feedback on training tasks, frozen before evaluation, tests whether memory and context engineering can close that gap without training, on exactly the same tasks.</li>
   <li><b>Part 5: forming hypotheses.</b> In Part 1 the hypothesis is given. Next, the agent chooses what to test among many candidate characteristics, and the score accounts for multiple testing, so a search that tries 50 ideas and reports the best one is penalized as data snooping.</li>
 </ol>

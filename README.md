@@ -1,4 +1,4 @@
-# Toward an autonomous alpha-research agent. Part 1: measuring research judgment
+# Toward an autonomous alpha-research agent. Part 1: learning good research behavior
 
 Project page: open `index.html`, or the GitHub Pages site for this repository.
 
