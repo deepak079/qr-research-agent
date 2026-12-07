@@ -57,11 +57,24 @@
 <header>
   <p class="kicker">Research log · December 2026</p>
   <h1>Toward an autonomous alpha-research agent</h1>
-  <p class="lede">My goal is an AI agent that does quantitative research on its own: forming hypotheses about what predicts returns, testing them and reporting what the evidence supports. My approach is to treat research skill as something an open model can learn: build tasks where an agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way. This is a log of building it, one part at a time.</p>
+  <p class="lede">My goal is an AI agent that does quantitative research on its own: forming hypotheses about what predicts returns, testing them and reporting what the evidence supports. This is a log of building it, one part at a time.</p>
   <p class="byline">By <a href="https://github.com/deepak079">deepak079</a>. Figures and data on this page are generated from the result files in this repository.</p>
 </header>
 
-<h2 class="first">The approach</h2>
+<h2 class="first">Quantitative research in the AI era</h2>
+<p><b>Today, alpha research runs at human speed.</b> A researcher reads papers, forms a hypothesis, cleans data, runs a backtest, and colleagues review it before capital is committed. A team tests perhaps a few dozen serious ideas a month; the bottleneck is researcher time.</p>
+<p><b>Agents change the cost of an experiment, not the amount of evidence.</b> Once an agent can run the whole loop (pull data, check it, test, stress-test, write up), testing an idea costs little more than compute, and a fund could test thousands of hypotheses a week. But there is only one realized history of markets, and every test draws on the same few decades of returns. Many published factors already fail to replicate; Harvey, Liu and Zhu (2016) argue that a new factor should clear t&nbsp;&gt;&nbsp;3. Cheap experiments make false discoveries cheap too. The scarce resource shifts from ideas to reliable statistical evidence, and to the judgment that tells them apart.</p>
+<p><b>How research inside a fund might look:</b></p>
+<ul class="tight">
+  <li>Researchers act as principal investigators: they set directions, risk limits and standards of evidence, while teams of agents do the testing.</li>
+  <li>Every conclusion comes with a calibrated probability and an audit trail: what was tried, what failed, which checks ran.</li>
+  <li>Independent verifier agents re-run and attack a finding before it reaches a portfolio manager, as a research committee does today.</li>
+  <li>The firm's research memory, including thousands of failed ideas, becomes an asset, and the number of hypotheses tested on a dataset is tracked like a budget.</li>
+</ul>
+<p><b>None of this works unless agent research is trustworthy at scale:</b> calibrated, alert to data problems, and honest about how much was tried. Real returns cannot verify that, because nobody knows the right answer. So I am building the agent from the evaluation up.</p>
+
+<h2>The approach</h2>
+<p>I treat research skill as something an open model can learn: build tasks where an agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way.</p>
 <ol class="approach">
   <li><b>An environment with a verifiable reward.</b> Synthetic research tasks whose truth is known, so a verdict, an effect estimate and a forecast can each be scored exactly. <span class="status">Built in Part 1</span></li>
   <li><b>Reference points.</b> A frontier agent and scripted statistical methods on the same tasks, to see what good research looks like and where models fail. <span class="status">Measured in Part 1</span></li>
@@ -244,7 +257,7 @@
 
 <footer>
   <p>The environment generator, grader, training pipeline and evaluation tooling are in a private repository, available on request. This repository contains the result data in <code>data/</code> and the script that draws every figure, <code>make_figures.py</code>.</p>
-  <p>References: Gu, Kelly and Xiu (2020), "Empirical Asset Pricing via Machine Learning", <i>Review of Financial Studies</i>. Gneiting and Raftery (2007), "Strictly Proper Scoring Rules, Prediction, and Estimation", <i>JASA</i>.</p>
+  <p>References: Harvey, Liu and Zhu (2016), "...and the Cross-Section of Expected Returns", <i>Review of Financial Studies</i>. Gu, Kelly and Xiu (2020), "Empirical Asset Pricing via Machine Learning", <i>Review of Financial Studies</i>. Gneiting and Raftery (2007), "Strictly Proper Scoring Rules, Prediction, and Estimation", <i>JASA</i>.</p>
 </footer>
 </main>
 </body>
