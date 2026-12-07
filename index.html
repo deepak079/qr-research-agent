@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can an LLM agent test a quant hypothesis honestly?</title>
+<meta name="description" content="A synthetic quantitative-research environment with a hidden ground truth: frontier and open-model agents, data traps, and a first round of rejection-sampling fine-tuning.">
+<style>
+  :root {
+    --ink: #191919; --quiet: #5c5c5c; --rule: #e3e3e3; --tint: #f6f7f9; --accent: #257de0;
+    --measure: 46rem;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; color: var(--ink); background: #fff; font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  main { max-width: var(--measure); margin: 0 auto; padding: 3.5rem 1.25rem 5rem; }
+  header p.kicker { margin: 0 0 .5rem; color: var(--quiet); font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; }
+  h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 .75rem; letter-spacing: -.01em; }
+  h2 { font-size: 1.4rem; margin: 3.2rem 0 .8rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); }
+  h3 { font-size: 1.08rem; margin: 2rem 0 .5rem; }
+  p.lede { font-size: 1.12rem; color: #333; margin: 0 0 1.5rem; }
+  p.byline { color: var(--quiet); font-size: .9rem; margin: 0 0 2rem; }
+  a { color: var(--accent); }
+  .results { display: grid; gap: .9rem; margin: 1.5rem 0 0; padding: 0; list-style: none; counter-reset: r; }
+  .results li { background: var(--tint); border-radius: 8px; padding: .9rem 1.1rem .9rem 3.1rem; position: relative; }
+  .results li::before { counter-increment: r; content: counter(r); position: absolute; left: 1.05rem; top: .85rem; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--accent); color: #fff; font-size: .8rem; font-weight: 600; display: grid; place-items: center; }
+  .results b { display: block; margin-bottom: .15rem; }
+  figure { margin: 1.6rem 0; }
+  figure img, figure svg { width: 100%; height: auto; display: block; }
+  figcaption { color: var(--quiet); font-size: .88rem; margin-top: .5rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; margin: 1rem 0 1.4rem; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: .42rem .5rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-weight: 600; color: #333; border-bottom: 1.5px solid #cfcfcf; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tr.hl td { background: #f2f7fe; }
+  .table-wrap { overflow-x: auto; }
+  code { font: .86em/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--tint); padding: .1em .3em; border-radius: 4px; }
+  ul.tight li { margin: .3rem 0; }
+  .note { color: var(--quiet); font-size: .9rem; }
+  footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); color: var(--quiet); font-size: .88rem; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="kicker">Research project · December 2026</p>
+  <h1>Can an LLM agent test a quant hypothesis honestly?</h1>
+  <p class="lede">A research environment where every task has a hidden ground truth, so an agent's statistical judgment can be scored exactly. I used it to compare a frontier model, an open 9B model, scripted baselines and a first round of post-training.</p>
+  <p class="byline">By <a href="https://github.com/deepak079">deepak079</a>. Figures and data on this page are generated from the result files in this repository.</p>
+</header>
+
+<section aria-label="Key results">
+  <ol class="results">
+    <li><b>Claude Sonnet nearly matches a hand-written checklist, but catches traps inconsistently.</b>It scores 0.47 against 0.50 for a script that runs every check, and 0.04 for textbook Fama-MacBeth, which reports a false effect on 83% of null tasks. Sonnet's misses are lapses in diligence: it runs a lag test on one leaked dataset and skips it on another.</li>
+    <li><b>An open 9B model fails on execution first, judgment second.</b>Qwen3.5-9B scores −0.47. A quarter of its answers are invalid, mostly forecasting code that breaks on missing values, and it is too skeptical: it finds only 21% of real effects.</li>
+    <li><b>One round of rejection-sampling fine-tuning improves judgment but not validity.</b>Training on 61 of the model's own passing attempts cut false positives from 25% to 17% and raised power from 21% to 27%. The overall gain, +0.09, is within noise (standard error 0.14), and training amplified an incidental habit that breaks forecasts.</li>
+  </ol>
+</section>
+
+<h2>Why a hidden ground truth</h2>
+<p>Scoring a research agent on real returns does not work. A single backtest is dominated by noise, and language models may have seen the outcomes during pretraining. What makes research hard is mostly judgment: choosing a test, spotting a data problem, stating honest uncertainty. Real data cannot grade that, because nobody knows the right answer.</p>
+<p>So every task here is generated from a known data-generating process. The agent sees realistic data. The grader knows the truth: whether the hypothesis holds, the true effect size, and the true expected-return function in later months.</p>
+
+<h2>The environment</h2>
+<p>Each task is a monthly panel of 500 stocks over 120 training months, with 10 firm characteristics converted to cross-sectional ranks. The agent is asked whether one characteristic predicts next-month returns in the months after its data ends. The design follows the simulation study in Gu, Kelly and Xiu (2020): the true expected return is linear in some characteristics and nonlinear in others, with heavy-tailed noise, a market factor and an unpriced factor that inflates naive t-statistics. Half the tasks are null. On the rest, the target's effect is set to a Fama-MacBeth t-statistic of 1 to 4, so some real effects are barely detectable.</p>
+
+<figure>
+<svg viewBox="0 0 760 300" role="img" aria-label="How a task is generated, solved and graded">
+  <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a8a8a"/></marker></defs>
+  <g font-family="-apple-system, Segoe UI, Roboto, Arial, sans-serif" font-size="12.5" fill="#191919">
+    <rect x="16" y="40" width="200" height="104" rx="8" fill="#f6f7f9" stroke="#cfcfcf"/>
+    <text x="116" y="64" text-anchor="middle" font-weight="600">Task generator</text>
+    <text x="116" y="86" text-anchor="middle" fill="#5c5c5c">hidden true function g*(z)</text>
+    <text x="116" y="104" text-anchor="middle" fill="#5c5c5c">null or real effect, t = 1–4</text>
+    <text x="116" y="122" text-anchor="middle" fill="#5c5c5c">at most one data trap</text>
+
+    <rect x="280" y="22" width="200" height="140" rx="8" fill="none" stroke="#257de0" stroke-width="1.6"/>
+    <text x="380" y="46" text-anchor="middle" font-weight="600">Agent's container</text>
+    <text x="380" y="68" text-anchor="middle" fill="#5c5c5c">training data, instructions</text>
+    <text x="380" y="86" text-anchor="middle" fill="#5c5c5c">no truth, no test months</text>
+    <text x="380" y="112" text-anchor="middle">the agent works in a shell,</text>
+    <text x="380" y="130" text-anchor="middle">then writes its answer as</text>
+    <text x="380" y="148" text-anchor="middle"><tspan font-family="ui-monospace, Menlo, monospace" font-size="11.5">verdict.json · predict.py</tspan></text>
+
+    <rect x="544" y="40" width="200" height="104" rx="8" fill="#f6f7f9" stroke="#cfcfcf"/>
+    <text x="644" y="64" text-anchor="middle" font-weight="600">Grader's container</text>
+    <text x="644" y="86" text-anchor="middle" fill="#5c5c5c">offline, separate image</text>
+    <text x="644" y="104" text-anchor="middle" fill="#5c5c5c">truth + 60 later months</text>
+    <text x="644" y="122" text-anchor="middle" fill="#5c5c5c">runs predict.py on them</text>
+
+    <path d="M216 92H274" stroke="#8a8a8a" stroke-width="1.3" fill="none" marker-end="url(#arr)"/>
+    <path d="M480 92H538" stroke="#8a8a8a" stroke-width="1.3" fill="none" marker-end="url(#arr)"/>
+    <text x="509" y="84" text-anchor="middle" font-size="11" fill="#5c5c5c">outputs</text>
+    <path d="M116 144V196H534" stroke="#8a8a8a" stroke-width="1.3" fill="none" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+    <text x="330" y="188" text-anchor="middle" font-size="11" fill="#5c5c5c">truth, never visible to the agent</text>
+    <path d="M644 144V214" stroke="#8a8a8a" stroke-width="1.3" fill="none" marker-end="url(#arr)"/>
+
+    <rect x="404" y="220" width="340" height="62" rx="8" fill="#f2f7fe" stroke="#257de0"/>
+    <text x="574" y="244" text-anchor="middle" font-weight="600">Reward = 0.4 verdict + 0.2 effect + 0.4 forecast</text>
+    <text x="574" y="266" text-anchor="middle" fill="#5c5c5c">an invalid or missing answer scores −2</text>
+  </g>
+</svg>
+<figcaption>Every task is a sealed pair of containers, run with the Harbor agent-evaluation framework. The agent never has the truth or the later months; the grader runs in a separate offline image with nothing but Python and the pinned packages.</figcaption>
+</figure>
+
+<h3>What is scored</h3>
+<div class="table-wrap"><table>
+  <tr><th>Component</th><th>Agent reports</th><th>Score</th></tr>
+  <tr><td>Verdict (40%)</td><td>probability that the hypothesis is true</td><td>Brier skill: 0 for saying 50%, 1 for certainty and right, −3 for certainty and wrong</td></tr>
+  <tr><td>Effect (20%)</td><td>effect size with a 90% interval</td><td>interval score (Gneiting and Raftery 2007), scaled so the interval [0, 0] scores 0</td></tr>
+  <tr><td>Forecast (40%)</td><td><code>predict.py</code> for later months</td><td>1 − MSE against the true g* relative to a zero forecast, within each month</td></tr>
+</table></div>
+<p>An uninformative answer scores about 0, so a confident wrong answer is worse than admitting uncertainty, as in real research.</p>
+
+<h3>Data traps</h3>
+<p>Clean tasks turned out to be formulaic: a frontier agent solved them with three commands and a textbook regression. So two thirds of tasks carry one data problem, each built so plain Fama-MacBeth is fooled by 2.5 to 5 standard errors, while a careful researcher can detect it from the training data alone.</p>
+<div class="table-wrap"><table>
+  <tr><th>Trap</th><th>What is wrong with the data</th><th>How a careful researcher catches it</th></tr>
+  <tr><td>Look-ahead leak</td><td>the target was partly backfilled with next month's return, as with revised vendor data</td><td>the one-month-lagged target predicts far worse than the current one</td></tr>
+  <tr><td>Decayed signal</td><td>the effect was real early in the sample and vanished before it ends; the hypothesis concerns the future</td><td>split-sample or rolling estimates</td></tr>
+  <tr><td>Data-error outliers</td><td>a few dozen returns of +300% to +900% at extreme target values</td><td>winsorize or use robust regression, then compare</td></tr>
+  <tr><td>Proxy</td><td>the target is mostly a copy of a stronger characteristic</td><td>control for the other characteristics</td></tr>
+</table></div>
+<p class="note">The evaluation set has 96 tasks from a reserved random seed, balanced across null and real effects and the four effect strengths. Training tasks come from different seeds.</p>
+
+<h2>Finding 1: frontier agent vs. scripted baselines</h2>
+<figure>
+  <img src="figures/traps.svg" alt="Dot plot of mean reward by trap type for Claude Sonnet, the careful script, Fama-MacBeth and Qwen3.5-9B. Sonnet and careful score between 0.35 and 0.65 on most traps; Fama-MacBeth drops to -0.47 on leak and -0.97 on decay; Qwen3.5-9B is negative everywhere.">
+  <figcaption>Mean reward on the 96 evaluation tasks, by trap. <code>careful</code> is a fixed script that winsorizes, tests the lagged target and controls for the other characteristics; Fama-MacBeth is the textbook test with nothing else.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+  <tr><th></th><th class="num">Reward</th><th class="num">No trap</th><th class="num">Proxy</th><th class="num">Leak</th><th class="num">Outliers</th><th class="num">Decay</th><th class="num">False pos.</th><th class="num">Power</th></tr>
+  <tr class="hl"><td>Claude Sonnet (agent)</td><td class="num">0.47</td><td class="num">0.39</td><td class="num">0.65</td><td class="num">0.37</td><td class="num">0.48</td><td class="num">0.35</td><td class="num">17%</td><td class="num">58%</td></tr>
+  <tr><td>careful (script)</td><td class="num">0.50</td><td class="num">0.48</td><td class="num">0.64</td><td class="num">0.47</td><td class="num">0.65</td><td class="num">0.08</td><td class="num">21%</td><td class="num">75%</td></tr>
+  <tr><td>Fama-MacBeth (script)</td><td class="num">0.04</td><td class="num">0.51</td><td class="num">0.48</td><td class="num">−0.47</td><td class="num">−0.29</td><td class="num">−0.97</td><td class="num">83%</td><td class="num">83%</td></tr>
+  <tr><td>Qwen3.5-9B (agent)</td><td class="num">−0.47</td><td class="num">−0.40</td><td class="num">−0.22</td><td class="num">−0.58</td><td class="num">−0.89</td><td class="num">−0.46</td><td class="num">25%</td><td class="num">21%</td></tr>
+</table></div>
+<ul class="tight">
+  <li><b>Sonnet is a careful researcher most of the time.</b> Its false-positive rate matches the scripted checklist's, and it beats the script on decayed signals (0.35 vs 0.08) because it reasons about whether an effect persists rather than applying a fixed rule.</li>
+  <li><b>Its failures are lapses, not gaps in knowledge.</b> It knows every check, but runs them inconsistently: on one leaked dataset it tests the lagged characteristic and catches the leak; on another it doesn't. It is also less willing than the script to call real effects (power 58% vs 75%).</li>
+  <li><b>Textbook methods fail badly under realistic data problems.</b> Fama-MacBeth reports an effect on 83% of null tasks once traps and the unpriced factor are present.</li>
+</ul>
+
+<h2>Finding 2: where an open 9B model fails</h2>
+<p>I compared open models on 16 evaluation tasks before choosing one to train. The newer hybrid-attention Qwen3.5-9B was clearly ahead, mainly because it finishes with valid outputs more often:</p>
+<div class="table-wrap"><table>
+  <tr><th>Model (16 tasks, 32K context)</th><th class="num">Valid answers</th><th class="num">Mean reward</th></tr>
+  <tr><td>Qwen3-8B</td><td class="num">1 / 16</td><td class="num">−1.82</td></tr>
+  <tr><td>Qwen3.5-4B</td><td class="num">3 / 16</td><td class="num">−1.51</td></tr>
+  <tr><td>Qwen3.5-9B</td><td class="num">9 / 16</td><td class="num">−0.72</td></tr>
+</table></div>
+<p>With a 64K context and a fixed chat template, Qwen3.5-9B produces valid answers on 71 of 96 tasks and scores −0.47. Two failure modes dominate:</p>
+<ul class="tight">
+  <li><b>Execution.</b> Its forecasting code often fits on cleaned training data, then returns NaN when new rows have missing characteristics, which every task has. That is 15 of 25 invalid answers, each scoring −2. Its valid answers alone average 0.07, still far below Sonnet's 0.47.</li>
+  <li><b>Judgment.</b> It is too skeptical rather than too credulous. False positives are moderate (25%), but it finds only 21% of real effects, and only 25% even at t = 4, where the signal is strong.</li>
+</ul>
+
+<h2>Finding 3: one round of rejection-sampling fine-tuning</h2>
+<p>With no budget for full online RL, I used the simplest form of RL from a verifier: sample the model several times per training task, keep attempts the grader scores at least 0.5, and fine-tune on them (expert iteration). Formally this is a policy gradient on log P(success) with no negative signal.</p>
+<ul class="tight">
+  <li><b>Sampling:</b> 444 attempts on training tasks, 86 passed (19%). Passes were concentrated on clean and proxy tasks; only 3 of 117 attempts on outlier tasks passed, so that trap was barely represented.</li>
+  <li><b>Training:</b> LoRA rank 32 on the language-model layers, two epochs on 61 whole trajectories up to 48K tokens, with the loss only on the model's own tokens.</li>
+</ul>
+<figure>
+  <img src="figures/rft.svg" alt="Dumbbell chart comparing Qwen3.5-9B before and after fine-tuning with Sonnet as a reference: verdict skill -0.31 to -0.16, effect skill 0.30 to 0.43, forecast unchanged at 0.33, valid answers 74% to 75%, power 21% to 27%, false positives 25% to 17%.">
+  <figcaption>Qwen3.5-9B before and after one round, on the same 96 evaluation tasks. Blue ticks mark Claude Sonnet. Component scores are averaged over valid answers.</figcaption>
+</figure>
+<ul class="tight">
+  <li><b>Judgment improved on every measure.</b> Verdict skill rose from −0.31 to −0.16, effect intervals from 0.30 to 0.43, false positives fell to Sonnet's 17%, and power rose from 21% to 27%. Verdicts did not become more extreme: 10% were below 0.1 or above 0.9, against 13% before.</li>
+  <li><b>The overall change is not yet significant:</b> +0.09 with a standard error of 0.14, paired across tasks.</li>
+  <li><b>Validity did not improve, and the reason is instructive.</b></li>
+</ul>
+<figure>
+  <img src="figures/invalid.svg" alt="Bar chart of invalid-answer causes before and after fine-tuning: NaN predictions 15 to 9, predict.py reading /app/data 3 to 8, missing output files 6 to 4, other crashes 1 to 3.">
+  <figcaption>Why answers were invalid, before and after fine-tuning (96 evaluation tasks each).</figcaption>
+</figure>
+<p>Missing-value failures fell from 15 to 9, the habit the passing trajectories taught. But failures from forecasting code that reads the training file at prediction time rose from 3 to 8. That file does not exist where the grader runs. Many passing trajectories referenced it behind a fallback that happened to work; fine-tuning copied the reference more often than the fallback. Filtering by outcome reinforces everything in a successful trajectory, including incidental habits. It is also a reminder that task wording matters: the instructions said what the code may load, not what will be absent.</p>
+<p>Validity on any single task is also largely luck: 19 tasks went from invalid to valid and 18 the other way. Detecting effects of this size needs each evaluation task run several times.</p>
+
+<h2>Engineering lessons</h2>
+<div class="table-wrap"><table>
+  <tr><th>Problem</th><th>What I found</th></tr>
+  <tr><td>Serving a hybrid-attention model for agents</td><td>With 20 concurrent agent rollouts on one 48 GB GPU, conversations evicted each other from vLLM's prefix cache (48% hit rate) and the GPU spent its time re-reading history: 80 tokens/s generated. At 10–12 rollouts the hit rate rose to 83–91% and generation to about 190 tokens/s.</td></tr>
+  <tr><td>Multi-turn training needs exact tokens</td><td>Qwen3.5's chat template removes earlier reasoning from the history, so a conversation is no longer one sequence. With the model's own template, 8 rollouts split into 139 separate sequences; an append-only template plus the token IDs recorded during sampling merged 195 turns into 32.</td></tr>
+  <tr><td>A 248K vocabulary on long trajectories</td><td>Full logits for a 28K-token trajectory need 26 GB. Computing the loss only at the model's own tokens, in recomputed chunks, plus bf16 adapter arithmetic and chunked MLPs, fit 48K-token trajectories in 40.8 GB of a 48 GB card.</td></tr>
+  <tr><td>Grading must not leak the answer</td><td>The grader runs in a separate offline image; a reference solution scores identically across framework versions and network settings, and the agent's container never holds the truth.</td></tr>
+</table></div>
+<figure>
+  <img src="figures/loss.svg" alt="Training loss by optimizer step, falling from 0.129 to about 0.095 over 16 steps and two epochs." style="max-width: 34rem">
+  <figcaption>Training loss over the 16 optimizer steps. The loss is low from the start because the model trains on its own samples; the useful signal is the shift toward the passing ones.</figcaption>
+</figure>
+
+<h2>Where this leads</h2>
+<ul class="tight">
+  <li><b>Tasks that reward choosing a method.</b> The target's own effect is always linear today, so no task rewards noticing that a linear test is the wrong tool. Next: threshold and U-shaped effects that fool linear tests, sparse versus dense signals, low-rank structure across horizons, and scoring estimator-selection regret against the hidden truth, with some forms held out to test generalization.</li>
+  <li><b>Targeted training data.</b> Hint-guided sampling: sample trap tasks with a hint ("compare the lagged characteristic"), keep passing attempts, and train on them without the hint, so the model learns to run the check unprompted.</li>
+  <li><b>Online RL.</b> GRPO with a learned turn-level critic would also push down bad habits, which filtering cannot do. Estimated at about $45 on one 80 GB GPU with the pipeline built here.</li>
+  <li><b>Learning in context vs. in weights.</b> Frontier models already know every check; they lack consistency. A playbook that Claude writes and refines from grader feedback on training tasks, frozen before evaluation, tests whether memory and context engineering can close that gap without training, on exactly the same tasks.</li>
+  <li><b>Lower-noise evaluation.</b> Repeating each evaluation task two or three times, to detect differences of about 0.1.</li>
+</ul>
+
+<h2>What it cost</h2>
+<p>About $30 of rented GPU time on single RTX A6000 instances, across three sessions, including sampling, training and evaluation. Claude ran through a standard subscription. Everything ran on one laptop plus one or two rented GPUs at a time.</p>
+
+<footer>
+  <p>The environment generator, grader, training pipeline and evaluation tooling are in a private repository, available on request. This repository contains the result data in <code>data/</code> and the script that draws every figure, <code>make_figures.py</code>.</p>
+  <p>References: Gu, Kelly and Xiu (2020), "Empirical Asset Pricing via Machine Learning", <i>Review of Financial Studies</i>. Gneiting and Raftery (2007), "Strictly Proper Scoring Rules, Prediction, and Estimation", <i>JASA</i>.</p>
+</footer>
+</main>
+</body>
+</html>

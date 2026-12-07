@@ -1,0 +1,12 @@
+Rejection sampling at reward >= 0.5: 86 of 444 attempts passed; 73 of 312 tasks have one; 72 chosen.
+        group  attempts  valid  passed  tasks  tasks_with_pass  chosen  mean_reward
+   clean/null        45     34      18     22               15      15       -0.101
+   clean/real        53     36      15     26               12      12       -0.390
+   decay/null        36     30       4     30                4       4       -0.507
+    leak/null        46     34       5     34                5       4       -0.533
+    leak/real        63     38       8     46                6       6       -0.679
+outliers/null        50     32       2     39                2       2       -0.836
+outliers/real        67     50       1     52                1       1       -0.640
+   proxy/null        35     29      23     27               21      21        0.158
+   proxy/real        49     34      10     36                7       7       -0.405
+Wrote 72 sequences to sft/round1.jsonl.
