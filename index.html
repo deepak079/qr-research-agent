@@ -74,7 +74,7 @@
 </div>
 <p>Part 1 isolates the testing step: given a hypothesis and a dataset, what does <b>good research behavior</b> look like? Check the data for problems, choose an appropriate test, decide whether the evidence supports the hypothesis, state the effect with honest uncertainty, and deliver forecasting code that works. I score that behavior against a hidden truth, then try to teach it to an open model. Deciding which hypotheses are worth testing comes in Part 5.</p>
 
-<h3>The approach</h3>
+<h2>The approach</h2>
 <p>I treat good research behavior as something an open model can learn: build tasks where an agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way. Part 1 takes the first step on each:</p>
 <ol class="approach">
   <li><b>An environment with a verifiable reward.</b> Each task gives the agent a hypothesis, for example <i>"short interest predicts next-month stock returns"</i>, and ten years of monthly data on 500 stocks with ten firm characteristics. The data is simulated from a known model (after Gu, Kelly and Xiu 2020), so the truth is known: whether the characteristic really predicts returns, by how much, and what returns look like in the months after the data ends. The agent works in a sandboxed shell with Python, like a researcher at a terminal, and must deliver:
@@ -110,14 +110,7 @@
     Completing GRPO and hint-guided sampling come in Part 3.</li>
 </ol>
 
-<h3>What Part 1 found</h3>
-<section aria-label="Key results">
-  <ol class="results">
-    <li><b>Claude Sonnet nearly matches a hand-written checklist, but catches traps inconsistently.</b>It scores 0.47 against 0.50 for a script that runs every check, and 0.04 for textbook Fama-MacBeth, which reports a false effect on 83% of null tasks. Sonnet's misses are lapses in diligence: it runs a lag test on one leaked dataset and skips it on another.</li>
-    <li><b>An open 9B model fails on execution first, judgment second.</b>Qwen3.5-9B scores −0.47. A quarter of its answers are invalid, mostly forecasting code that breaks on missing values, and it is too skeptical: it finds only 21% of real effects.</li>
-    <li><b>One round of rejection-sampling fine-tuning improves judgment but not validity.</b>Training on 61 of the model's own passing attempts cut false positives from 25% to 17% and raised power from 21% to 27%. The overall gain, +0.09, is within noise (standard error 0.14), and training amplified an incidental habit that breaks forecasts.</li>
-  </ol>
-</section>
+
 
 <h2 id="environment">The environment in detail</h2>
 <p>Real returns cannot grade a research agent: a single backtest is dominated by noise, and language models may have seen the outcomes during pretraining. So every task is simulated, and the grader holds the truth.</p>
@@ -182,7 +175,8 @@
 </table></div>
 <p class="note">The evaluation set has 96 tasks from a reserved random seed, balanced across null and real effects and the four effect strengths. Training tasks come from different seeds.</p>
 
-<h2>Finding 1: frontier agent vs. scripted baselines</h2>
+<h2>Finding 1: Claude Sonnet nearly matches a hand-written checklist, but catches traps inconsistently</h2>
+<p>Sonnet scores 0.47 against 0.50 for the <code>careful</code> script, and 0.04 for textbook Fama-MacBeth, which reports a false effect on 83% of null tasks once traps and the unpriced factor are present.</p>
 <figure>
   <img src="figures/traps.svg" alt="Dot plot of mean reward by trap type for Claude Sonnet, the careful script, Fama-MacBeth and Qwen3.5-9B. Sonnet and careful score between 0.35 and 0.65 on most traps; Fama-MacBeth drops to -0.47 on leak and -0.97 on decay; Qwen3.5-9B is negative everywhere.">
   <figcaption>Mean reward on the 96 evaluation tasks, by trap. <code>careful</code> is a fixed script that winsorizes returns, tests the lagged target and checks stability across the sample; Fama-MacBeth is the textbook test with nothing else. Both use linear forecasts.</figcaption>
@@ -197,10 +191,9 @@
 <ul class="tight">
   <li><b>Sonnet is a careful researcher most of the time.</b> Its false-positive rate matches the scripted checklist's, and it beats the script on decayed signals (0.35 vs 0.08) because it reasons about whether an effect persists rather than applying a fixed rule.</li>
   <li><b>Its failures are lapses, not gaps in knowledge.</b> It knows every check, but runs them inconsistently: on one leaked dataset it tests the lagged characteristic and catches the leak; on another it doesn't. It is also less willing than the script to call real effects (power 58% vs 75%).</li>
-  <li><b>Textbook methods fail badly under realistic data problems.</b> Fama-MacBeth reports an effect on 83% of null tasks once traps and the unpriced factor are present.</li>
 </ul>
 
-<h2>Finding 2: where an open 9B model fails</h2>
+<h2>Finding 2: An open 9B model fails on execution first, judgment second</h2>
 <p>I compared open models on 16 evaluation tasks before choosing one to train. The newer hybrid-attention Qwen3.5-9B was clearly ahead, mainly because it finishes with valid outputs more often:</p>
 <div class="table-wrap"><table>
   <tr><th>Model (16 tasks, 32K context)</th><th class="num">Valid answers</th><th class="num">Mean reward</th></tr>
@@ -214,7 +207,7 @@
   <li><b>Judgment.</b> It is too skeptical rather than too credulous. False positives are moderate (25%), but it finds only 21% of real effects, and only 25% even at t = 4, where the signal is strong.</li>
 </ul>
 
-<h2>Finding 3: one round of rejection-sampling fine-tuning</h2>
+<h2>Finding 3: Expert iteration improves judgment, but not yet validity</h2>
 <p>With the GRPO run paused until it can move to an 80 GB GPU, I post-trained with expert iteration on the same verifiable reward: sample the model several times per training task, keep the attempts the grader scores at least 0.5, and fine-tune on them. It is a policy-gradient method in its own right, on log P(success), but without GRPO's negative signal from failed attempts.</p>
 <ul class="tight">
   <li><b>Sampling:</b> 444 attempts on training tasks, 86 passed (19%). Passes were concentrated on clean and proxy tasks; only 3 of 117 attempts on outlier tasks passed, so that trap was barely represented.</li>
