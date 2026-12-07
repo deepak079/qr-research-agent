@@ -86,7 +86,13 @@
     Two thirds of the tasks hide a data problem that a careful researcher would catch: a look-ahead leak, a signal that has decayed, data-error outliers, or a characteristic that is only a proxy for another. Each deliverable is scored against the truth (<a href="#environment">details below</a>).</li>
   <li><b>Reference points.</b> The same 96 evaluation tasks are run by agents and by scripted baselines, to see what good research looks like and where each kind of model fails.
     <ul class="deliver">
-      <li><b>Agents.</b> Claude Sonnet, a frontier model, in Anthropic's Claude Code harness. Open models served with vLLM and driven by Harbor's terminus-2 harness: Qwen3-8B, Qwen3.5-4B and Qwen3.5-9B. The smaller two ran on a 16-task subset, to choose which model to train.</li>
+      <li><b>Agents:</b>
+        <ul class="deliver">
+          <li><i>Claude Sonnet 5.5</i>, a frontier model, running in Anthropic's Claude Code harness (version 2.1.336).</li>
+          <li><i>Qwen3.5-9B</i>, an open-weight model and the one post-trained in Part 1, served with vLLM and driven by Harbor's terminus-2 harness.</li>
+          <li><i>Qwen3-8B</i> and <i>Qwen3.5-4B</i>, run the same way on a 16-task subset to choose which open model to train.</li>
+        </ul>
+      </li>
       <li><b>Scripted baselines,</b> with no LLM:
         <ul class="deliver">
           <li><i>Fama-MacBeth</i>, the textbook test: monthly cross-sectional regressions on all ten characteristics, then the target's average slope and its t-statistic. Nothing else.</li>
