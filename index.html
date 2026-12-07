@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Can an LLM agent test a quant hypothesis honestly?</title>
-<meta name="description" content="A synthetic quantitative-research environment with a hidden ground truth: frontier and open-model agents, data traps, and a first round of rejection-sampling fine-tuning.">
+<title>Toward an autonomous alpha-research agent · Part 1: measuring research judgment</title>
+<meta name="description" content="Part 1 of building an autonomous alpha-research agent: an environment with a hidden ground truth that scores research judgment, used to measure a frontier model, an open 9B model and a first round of post-training.">
 <style>
   :root {
     --ink: #191919; --quiet: #5c5c5c; --rule: #e3e3e3; --tint: #f6f7f9; --accent: #257de0;
@@ -15,7 +15,8 @@
   body { margin: 0; color: var(--ink); background: #fff; font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
   main { max-width: var(--measure); margin: 0 auto; padding: 3.5rem 1.25rem 5rem; }
   header p.kicker { margin: 0 0 .5rem; color: var(--quiet); font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; }
-  h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 .75rem; letter-spacing: -.01em; }
+  h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 .35rem; letter-spacing: -.01em; }
+  p.subtitle { font-size: 1.3rem; color: #333; margin: 0 0 1.1rem; font-weight: 500; }
   h2 { font-size: 1.4rem; margin: 3.2rem 0 .8rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); }
   h3 { font-size: 1.08rem; margin: 2rem 0 .5rem; }
   p.lede { font-size: 1.12rem; color: #333; margin: 0 0 1.5rem; }
@@ -44,9 +45,10 @@
 <main>
 
 <header>
-  <p class="kicker">Research project · December 2026</p>
-  <h1>Can an LLM agent test a quant hypothesis honestly?</h1>
-  <p class="lede">A research environment where every task has a hidden ground truth, so an agent's statistical judgment can be scored exactly. I used it to compare a frontier model, an open 9B model, scripted baselines and a first round of post-training.</p>
+  <p class="kicker">Research log · December 2026</p>
+  <h1>Toward an autonomous alpha-research agent</h1>
+  <p class="subtitle">Part 1: measuring research judgment</p>
+  <p class="lede">My goal is an AI agent that does quantitative research on its own: it forms hypotheses about what predicts returns, tests them, catches data problems and reports what the evidence supports. Before building one, I needed a way to tell whether an agent's research is <em>right</em>, and real market data cannot tell you that. So the first step is an environment where every task has a hidden ground truth. In it I measured a frontier model, an open 9B model and scripted baselines, and ran a first round of post-training.</p>
   <p class="byline">By <a href="https://github.com/deepak079">deepak079</a>. Figures and data on this page are generated from the result files in this repository.</p>
 </header>
 
@@ -191,13 +193,14 @@
   <figcaption>Training loss over the 16 optimizer steps. The loss is low from the start because the model trains on its own samples; the useful signal is the shift toward the passing ones.</figcaption>
 </figure>
 
-<h2>Where this leads</h2>
+<h2>What comes next</h2>
+<p>Part 1 built the measurement. The next parts use it to build the agent.</p>
 <ul class="tight">
-  <li><b>Tasks that reward choosing a method.</b> The target's own effect is always linear today, so no task rewards noticing that a linear test is the wrong tool. Next: threshold and U-shaped effects that fool linear tests, sparse versus dense signals, low-rank structure across horizons, and scoring estimator-selection regret against the hidden truth, with some forms held out to test generalization.</li>
-  <li><b>Targeted training data.</b> Hint-guided sampling: sample trap tasks with a hint ("compare the lagged characteristic"), keep passing attempts, and train on them without the hint, so the model learns to run the check unprompted.</li>
-  <li><b>Online RL.</b> GRPO with a learned turn-level critic would also push down bad habits, which filtering cannot do. Estimated at about $45 on one 80 GB GPU with the pipeline built here.</li>
-  <li><b>Learning in context vs. in weights.</b> Frontier models already know every check; they lack consistency. A playbook that Claude writes and refines from grader feedback on training tasks, frozen before evaluation, tests whether memory and context engineering can close that gap without training, on exactly the same tasks.</li>
-  <li><b>Lower-noise evaluation.</b> Repeating each evaluation task two or three times, to detect differences of about 0.1.</li>
+  <li><b>Part 2: tasks that reward choosing a method.</b> The target's own effect is always linear today, so no task rewards noticing that a linear test is the wrong tool. Next: threshold and U-shaped effects that fool linear tests, sparse versus dense signals, low-rank structure across horizons, and scoring estimator-selection regret against the hidden truth, with some forms held out to test generalization.</li>
+  <li><b>Part 3: training research habits.</b> Hint-guided sampling: sample trap tasks with a hint ("compare the lagged characteristic"), keep passing attempts, and train on them without the hint, so the model learns to run the check unprompted.</li>
+  <li><b>Part 3, continued: online RL.</b> GRPO with a learned turn-level critic would also push down bad habits, which filtering cannot do. Estimated at about $45 on one 80 GB GPU with the pipeline built here.</li>
+  <li><b>Part 4: agents that learn from experience.</b> Frontier models already know every check; they lack consistency. A playbook that Claude writes and refines from grader feedback on training tasks, frozen before evaluation, tests whether memory and context engineering can close that gap without training, on exactly the same tasks.</li>
+  <li><b>Throughout: lower-noise evaluation.</b> Repeating each evaluation task two or three times, to detect differences of about 0.1.</li>
 </ul>
 
 <h2>What it cost</h2>

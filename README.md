@@ -1,4 +1,4 @@
-# Can an LLM agent test a quant hypothesis honestly?
+# Toward an autonomous alpha-research agent. Part 1: measuring research judgment
 
 Project page: open `index.html`, or the GitHub Pages site for this repository.
 
