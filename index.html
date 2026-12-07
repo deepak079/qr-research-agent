@@ -52,7 +52,7 @@
   <p class="kicker">Research log · December 2026</p>
   <h1>Toward an autonomous alpha-research agent</h1>
   <p class="subtitle">Part 1: measuring research judgment</p>
-  <p class="lede">My goal is an AI agent that does quantitative research on its own: it forms hypotheses about what predicts returns, tests them, catches data problems and reports what the evidence supports. My approach is to treat research judgment as a skill an open model can learn: build environments where every research decision can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way. Real market data cannot provide such grades, because nobody knows the right answer. So Part 1 builds the environment, and takes the first step on each part of the approach.</p>
+  <p class="lede">My goal is an AI agent that does quantitative research on its own: forming hypotheses about what predicts returns, testing them and reporting what the evidence supports. Part 1 isolates the testing step, which I call <b>research judgment</b>: given a hypothesis and a dataset, decide whether the evidence supports it, catch problems in the data, and state the effect with honest uncertainty. My approach is to treat this judgment as a skill an open model can learn: build tasks where the agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way.</p>
   <p class="byline">By <a href="https://github.com/deepak079">deepak079</a>. Figures and data on this page are generated from the result files in this repository.</p>
 </header>
 
@@ -212,6 +212,7 @@
   <li><b>Part 3: training research habits.</b> Hint-guided sampling: sample trap tasks with a hint ("compare the lagged characteristic"), keep passing attempts, and train on them without the hint, so the model learns to run the check unprompted.</li>
   <li><b>Part 3, continued: online RL.</b> GRPO with a learned turn-level critic would also push down bad habits, which filtering cannot do. Estimated at about $45 on one 80 GB GPU with the pipeline built here.</li>
   <li><b>Part 4: agents that learn from experience.</b> Frontier models already know every check; they lack consistency. A playbook that Claude writes and refines from grader feedback on training tasks, frozen before evaluation, tests whether memory and context engineering can close that gap without training, on exactly the same tasks.</li>
+  <li><b>Part 5: forming hypotheses.</b> In Part 1 the hypothesis is given. Next, the agent chooses what to test among many candidate characteristics, and the score accounts for multiple testing, so a search that tries 50 ideas and reports the best one is penalized as data snooping.</li>
   <li><b>Throughout: lower-noise evaluation.</b> Repeating each evaluation task two or three times, to detect differences of about 0.1.</li>
 </ul>
 
