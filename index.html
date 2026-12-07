@@ -52,12 +52,48 @@
   ul.tight li { margin: .3rem 0; }
   .note { color: var(--quiet); font-size: .9rem; }
   footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); color: var(--quiet); font-size: .88rem; }
+  h3.result { font-size: 1.22rem; margin: 2.6rem 0 .7rem; line-height: 1.35; }
+  html { scroll-behavior: smooth; }
+  [id] { scroll-margin-top: 1.2rem; }
+  nav.toc { display: none; }
+  @media (min-width: 1260px) {
+    nav.toc { display: block; position: fixed; top: 3.5rem; left: calc(50% - 23rem - 16.5rem); width: 14rem; max-height: calc(100vh - 5rem); overflow-y: auto; font-size: .86rem; line-height: 1.4; }
+    nav.toc .toc-title { margin: 0 0 .6rem; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--quiet); font-weight: 600; }
+    nav.toc ol { list-style: none; margin: 0; padding: 0; }
+    nav.toc ol ol { padding-left: .85rem; }
+    nav.toc li { margin: .28rem 0; }
+    nav.toc a { color: var(--quiet); text-decoration: none; display: block; border-left: 2px solid transparent; padding-left: .5rem; margin-left: -.6rem; }
+    nav.toc a:hover { color: var(--ink); }
+    nav.toc a.active { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+  }
 </style>
 </head>
 <body>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#top">Introduction</a></li>
+    <li><a href="#part-1">Part 1: post-training for research behavior</a>
+      <ol>
+        <li><a href="#approach">Approach</a></li>
+        <li><a href="#environment">Environment</a></li>
+        <li><a href="#results">Results</a>
+          <ol>
+            <li><a href="#result-1">Frontier agent</a></li>
+            <li><a href="#result-2">Open model</a></li>
+            <li><a href="#result-3">Post-training</a></li>
+          </ol>
+        </li>
+        <li><a href="#challenges">Engineering challenges</a></li>
+        <li><a href="#compute">Compute</a></li>
+      </ol>
+    </li>
+    <li><a href="#next">What comes next</a></li>
+  </ol>
+</nav>
 <main>
 
-<header>
+<header id="top">
   <p class="kicker">Research log · December 2026</p>
   <h1>Toward an autonomous alpha-research agent</h1>
   <p class="lede">This project and its experiments reflect my ideas on how alpha research could be done in the future, when AI agents carry out much of the work. It is an attempt to understand where the bottlenecks will be, and to identify the real research problems that have to be solved before such agents can be trusted.</p>
@@ -67,14 +103,14 @@
 <p class="byline">By <a href="https://github.com/deepak079">deepak079</a>. Figures and data on this page are generated from the result files in this repository.</p>
 </header>
 
-<div class="part-banner">
+<div class="part-banner" id="part-1">
   <p class="part-label">Part 1</p>
   <h2 class="part-title">Post-training an LLM for good research behavior</h2>
   <p class="part-sub">Reinforcement learning from a verifiable reward, on research tasks with a hidden ground truth</p>
 </div>
 <p>Part 1 isolates the testing step: given a hypothesis and a dataset, what does <b>good research behavior</b> look like? Check the data for problems, choose an appropriate test, decide whether the evidence supports the hypothesis, state the effect with honest uncertainty, and deliver forecasting code that works. I score that behavior against a hidden truth, then try to teach it to an open model. Deciding which hypotheses are worth testing comes in Part 5.</p>
 
-<h2>The approach</h2>
+<h2 id="approach">The approach</h2>
 <p>I treat good research behavior as something an open model can learn: build tasks where an agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way. Part 1 takes the first step on each:</p>
 <ol class="approach">
   <li><b>An environment with a verifiable reward.</b> Each task gives the agent a hypothesis, for example <i>"short interest predicts next-month stock returns"</i>, and ten years of monthly data on 500 stocks with ten firm characteristics. The data is simulated from a known model (after Gu, Kelly and Xiu 2020), so the truth is known: whether the characteristic really predicts returns, by how much, and what returns look like in the months after the data ends. The agent works in a sandboxed shell with Python, like a researcher at a terminal, and must deliver:
@@ -175,7 +211,8 @@
 </table></div>
 <p class="note">The evaluation set has 96 tasks from a reserved random seed, balanced across null and real effects and the four effect strengths. Training tasks come from different seeds.</p>
 
-<h2>Finding 1: Claude Sonnet nearly matches a hand-written checklist, but catches traps inconsistently</h2>
+<h2 id="results">Results</h2>
+<h3 class="result" id="result-1">1. Claude Sonnet nearly matches a hand-written checklist, but catches traps inconsistently</h3>
 <p>Sonnet scores 0.47 against 0.50 for the <code>careful</code> script, and 0.04 for textbook Fama-MacBeth, which reports a false effect on 83% of null tasks once traps and the unpriced factor are present.</p>
 <figure>
   <img src="figures/traps.svg" alt="Dot plot of mean reward by trap type for Claude Sonnet, the careful script, Fama-MacBeth and Qwen3.5-9B. Sonnet and careful score between 0.35 and 0.65 on most traps; Fama-MacBeth drops to -0.47 on leak and -0.97 on decay; Qwen3.5-9B is negative everywhere.">
@@ -193,7 +230,7 @@
   <li><b>Its failures are lapses, not gaps in knowledge.</b> It knows every check, but runs them inconsistently: on one leaked dataset it tests the lagged characteristic and catches the leak; on another it doesn't. It is also less willing than the script to call real effects (power 58% vs 75%).</li>
 </ul>
 
-<h2>Finding 2: An open 9B model fails on execution first, judgment second</h2>
+<h3 class="result" id="result-2">2. An open 9B model fails on execution first, judgment second</h3>
 <p>I compared open models on 16 evaluation tasks before choosing one to train. The newer hybrid-attention Qwen3.5-9B was clearly ahead, mainly because it finishes with valid outputs more often:</p>
 <div class="table-wrap"><table>
   <tr><th>Model (16 tasks, 32K context)</th><th class="num">Valid answers</th><th class="num">Mean reward</th></tr>
@@ -207,7 +244,7 @@
   <li><b>Judgment.</b> It is too skeptical rather than too credulous. False positives are moderate (25%), but it finds only 21% of real effects, and only 25% even at t = 4, where the signal is strong.</li>
 </ul>
 
-<h2>Finding 3: Expert iteration improves judgment, but not yet validity</h2>
+<h3 class="result" id="result-3">3. Expert iteration improves judgment, but not yet validity</h3>
 <p>With the GRPO run paused until it can move to an 80 GB GPU, I post-trained with expert iteration on the same verifiable reward: sample the model several times per training task, keep the attempts the grader scores at least 0.5, and fine-tune on them. It is a policy-gradient method in its own right, on log P(success), but without GRPO's negative signal from failed attempts.</p>
 <ul class="tight">
   <li><b>Sampling:</b> 444 attempts on training tasks, 86 passed (19%). Passes were concentrated on clean and proxy tasks; only 3 of 117 attempts on outlier tasks passed, so that trap was barely represented.</li>
@@ -229,7 +266,7 @@
 <p>Missing-value failures fell from 15 to 9, the habit the passing trajectories taught. But failures from forecasting code that reads the training file at prediction time rose from 3 to 8. That file does not exist where the grader runs. Many passing trajectories referenced it behind a fallback that happened to work; fine-tuning copied the reference more often than the fallback. Filtering by outcome reinforces everything in a successful trajectory, including incidental habits. It is also a reminder that task wording matters: the instructions said what the code may load, not what will be absent.</p>
 <p>Validity on any single task is also largely luck: 19 tasks went from invalid to valid and 18 the other way. Detecting effects of this size needs each evaluation task run several times.</p>
 
-<h2>Engineering lessons</h2>
+<h2 id="challenges">Engineering challenges</h2>
 <div class="table-wrap"><table>
   <tr><th>Problem</th><th>What I found</th></tr>
   <tr><td>Serving a hybrid-attention model for agents</td><td>With 20 concurrent agent rollouts on one 48 GB GPU, conversations evicted each other from vLLM's prefix cache (48% hit rate) and the GPU spent its time re-reading history: 80 tokens/s generated. At 10–12 rollouts the hit rate rose to 83–91% and generation to about 190 tokens/s.</td></tr>
@@ -242,10 +279,10 @@
   <figcaption>Training loss over the 16 optimizer steps. The loss is low from the start because the model trains on its own samples; the useful signal is the shift toward the passing ones.</figcaption>
 </figure>
 
-<h2>Compute</h2>
+<h2 id="compute">Compute</h2>
 <p>About 25 GPU-hours on single NVIDIA RTX A6000 instances (48 GB GPU, 14 vCPUs, 100 GB RAM), across three sessions of sampling, training and evaluation, with Claude running through a standard subscription. Everything ran on one laptop plus one or two rented GPUs at a time.</p>
 
-<div class="part-banner">
+<div class="part-banner" id="next">
   <p class="part-label">The series</p>
   <h2 class="part-title">What comes next</h2>
 </div>
@@ -264,5 +301,19 @@
   <p>References: Gu, Kelly and Xiu (2020), "Empirical Asset Pricing via Machine Learning", <i>Review of Financial Studies</i>. Gneiting and Raftery (2007), "Strictly Proper Scoring Rules, Prediction, and Estimation", <i>JASA</i>.</p>
 </footer>
 </main>
+<script>
+  // Highlight the contents entry for the section being read.
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+    var targets = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+    function update() {
+      var y = window.scrollY + 120, current = 0;
+      targets.forEach(function (t, i) { if (t && t.getBoundingClientRect().top + window.scrollY <= y) current = i; });
+      links.forEach(function (a, i) { a.classList.toggle('active', i === current); });
+    }
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+  })();
+</script>
 </body>
 </html>
