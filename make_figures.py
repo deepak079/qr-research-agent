@@ -153,31 +153,30 @@ def rft(summary):
 
 
 def invalid(causes):
-    """Result B2: missing-value crashes fall, training-file crashes rise; the rest barely moves."""
+    """Result B2: post-training cut crashes on missing data; the training-file crashes are a harness artifact."""
     t = causes.pivot(index="cause", columns="run", values="n").fillna(0)
-    order = ["Missing values: NaN predictions", "predict.py reads /app/data", "Output file missing", "Other crash"]
-    names = {"Missing values: NaN predictions": "Missing values left as NaN", "predict.py reads /app/data":
-             "Reads the training file at grading time", "Output file missing": "Output file never written",
-             "Other crash": "Other crash"}
-    focus = {"Missing values: NaN predictions", "predict.py reads /app/data"}
-    fig, ax = plt.subplots(figsize=(8.2, 3.7))
+    order = ["Missing values: NaN predictions", "Output file missing", "Other crash", "predict.py reads /app/data"]
+    names = {"Missing values: NaN predictions": "Missing values left as NaN", "Output file missing": "Output file never written",
+             "Other crash": "Other crash", "predict.py reads /app/data": "Training file read at grading\n(harness artifact)"}
+    focus = "Missing values: NaN predictions"
+    fig, ax = plt.subplots(figsize=(7.4, 3.6))
     fig.subplots_adjust(top=0.76, left=0.34)
-    title(fig, "Fewer missing-value crashes, more crashes from reading the training file",
-          "Answers that could not be graded, out of 96 tasks, before and after post-training")
+    title(fig, "Post-training cut crashes on missing data from 15 to 9",
+          "Answers that could not be graded, out of 96 tasks, by cause")
     style(ax)
     h = 0.36
     for i, cause in enumerate(order):
         y = len(order) - 1 - i
         for k, run in enumerate(["Qwen3.5-9B", "Qwen3.5-9B RFT"]):
             v = t.loc[cause, run]
-            color = COLOR[run] if cause in focus else MUTED
-            ax.barh(y + (0.5 - k) * h, v, height=h - 0.05, color=color, zorder=2)
+            ax.barh(y + (0.5 - k) * h, v, height=h - 0.05, color=COLOR[run] if cause == focus else MUTED, zorder=2,
+                    hatch="///" if cause == "predict.py reads /app/data" else None, edgecolor="white", linewidth=0)
             ax.text(v + 0.25, y + (0.5 - k) * h, f"{int(v)}  {'before' if k == 0 else 'after'}", va="center",
-                    fontsize=9.5, color=INK if cause in focus else QUIET)
+                    fontsize=9.5, color=INK if cause == focus else QUIET)
     ax.set_yticks(range(len(order)))
     ax.set_yticklabels([names[c] for c in reversed(order)])
-    for lbl in ax.get_yticklabels():
-        lbl.set_color(INK if any(names[c] == lbl.get_text() and c in focus for c in order) else QUIET)
+    for lbl, cause in zip(ax.get_yticklabels(), reversed(order)):
+        lbl.set_color(INK if cause == focus else QUIET)
     ax.tick_params(axis="y", length=0)
     ax.set_xlim(0, 18.5)
     ax.set_xticks([0, 5, 10, 15])

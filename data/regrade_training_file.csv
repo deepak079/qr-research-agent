@@ -1,0 +1,12 @@
+run,task,original_reward,original_error,regraded_reward_with_training_file,regraded_valid
+Qwen3.5-9B,xs-9002-0012,-2.0,predict.py reads /app/data,-2.0,False
+Qwen3.5-9B,xs-9002-0031,-2.0,predict.py reads /app/data,0.719,True
+Qwen3.5-9B,xs-9002-0080,-2.0,predict.py reads /app/data,-0.956,True
+Qwen3.5-9B RFT,xs-9002-0025,-2.0,predict.py reads /app/data,-0.538,True
+Qwen3.5-9B RFT,xs-9002-0027,-2.0,predict.py reads /app/data,-0.963,True
+Qwen3.5-9B RFT,xs-9002-0037,-2.0,predict.py reads /app/data,-0.213,True
+Qwen3.5-9B RFT,xs-9002-0051,-2.0,predict.py reads /app/data,0.408,True
+Qwen3.5-9B RFT,xs-9002-0059,-2.0,predict.py reads /app/data,-0.879,True
+Qwen3.5-9B RFT,xs-9002-0089,-2.0,predict.py reads /app/data,0.381,True
+Qwen3.5-9B RFT,xs-9002-0092,-2.0,predict.py reads /app/data,-1.356,True
+Qwen3.5-9B RFT,xs-9002-0094,-2.0,predict.py reads /app/data,0.457,True

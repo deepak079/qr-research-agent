@@ -112,7 +112,9 @@
             </li>
           </ol>
         </li>
-        <li><a href="#challenges">Engineering challenges</a></li>
+        <li><a href="#challenges">Engineering challenges</a>
+          <ol><li><a href="#harness">Harness and training</a></li></ol>
+        </li>
         <li><a href="#compute">Compute</a></li>
       </ol>
     </li>
@@ -301,11 +303,11 @@
 </div>
 <figure>
   <img src="figures/rft.svg" alt="Bar charts: real effects found rise from 21% to 27% after post-training (Claude Sonnet 58%); false alarms fall from 25% to 17%, matching Sonnet's 17%.">
-  <figcaption><i>Real effects found</i>: share of tasks with a real effect where the agent gave a probability above 0.5. <i>False alarms</i>: the same on tasks with no effect. The overall score gain is not yet statistically significant on a single pass over 96 tasks.</figcaption>
+  <figcaption><i>Real effects found</i>: share of tasks with a real effect where the agent gave a probability above 0.5. <i>False alarms</i>: the same on tasks with no effect. The overall score gain, +0.18 once a grading-harness artifact is removed (paired standard error 0.13), is not yet statistically significant on a single pass over 96 tasks.</figcaption>
 </figure>
 
-<h4 class="result" id="r5">Coding: one kind of bug fixed, another learned</h4>
-<p><b>Before.</b> A quarter of the base model's answers could not be graded at all, and most of those failures were in its forecasting code, not its statistics.</p>
+<h4 class="result" id="r5">Coding: fewer crashes on missing data</h4>
+<p><b>Before.</b> A quarter of the base model's answers could not be graded at all, most because its forecasting code broke on missing values. Every task has them, and the data dictionary says so. Handling missing data properly is part of good research behavior, not a formality.</p>
 <div class="example">
   <p class="ex-label">Example</p>
   <h4>A forecast that passed its own test and failed the grader's</h4>
@@ -313,7 +315,22 @@
 <pre>X = features_demeaned[char_cols].values        <span class="c"># missing values stay NaN</span>
 predictions = X @ model_coef + model_intercept  <span class="c"># NaN in, NaN out</span></pre>
 </div>
-<p><b>After.</b> Fine-tuning fixed some of the missing-value bugs, the habit passing attempts teach. But filtering by outcome reinforces everything that travels with success, including incidental habits.</p>
+<p><b>After.</b> Every passing attempt in the training data handles missing values, and post-training cut these crashes from 15 to 9. Counting all gradable answers is muddied by an artifact of my grading harness, described under <a href="#harness">Engineering challenges</a>: with that artifact removed, gradable answers rose from 73 to 80 of 96.</p>
+<figure>
+  <img src="figures/invalid.svg" alt="Answers that could not be graded, by cause: crashes on missing data fall from 15 to 9 after post-training; output files never written and other crashes change little; training-file reads at grading time, a harness artifact, rise from 3 to 8.">
+  <figcaption>Each answer that cannot be graded scores −2. The hatched bars are a grading-harness artifact, explained under Engineering challenges.</figcaption>
+</figure>
+
+<h2 id="challenges">Engineering challenges</h2>
+<div class="table-wrap"><table>
+  <tr><th>Problem</th><th>What I found</th></tr>
+  <tr><td>Serving a hybrid-attention model for agents</td><td>With 20 concurrent agent rollouts on one 48 GB GPU, conversations evicted each other from vLLM's prefix cache (48% hit rate) and the GPU spent its time re-reading history: 80 tokens/s generated. At 10–12 rollouts the hit rate rose to 83–91% and generation to about 190 tokens/s.</td></tr>
+  <tr><td>Multi-turn training needs exact tokens</td><td>Qwen3.5's chat template removes earlier reasoning from the history, so a conversation is no longer one sequence. With the model's own template, 8 rollouts split into 139 separate sequences; an append-only template plus the token IDs recorded during sampling merged 195 turns into 32.</td></tr>
+  <tr><td>A 248K vocabulary on long trajectories</td><td>Full logits for a 28K-token trajectory need 26 GB. Computing the loss only at the model's own tokens, in recomputed chunks, plus bf16 adapter arithmetic and chunked MLPs, fit 48K-token trajectories in 40.8 GB of a 48 GB card.</td></tr>
+  <tr><td>Grading must not leak the answer</td><td>The grader runs in a separate offline image; a reference solution scores identically across framework versions and network settings, and the agent's container never holds the truth.</td></tr>
+</table></div>
+<h3 id="harness">The grading harness shaped what training reinforced</h3>
+<p>The grader runs the agent's <code>predict.py</code> in a separate container that holds only the agent's output folder, not the training data. The instructions said what the script may load, but not that the training data would be absent. Reading the training file is not a research behavior, but it decided whether an answer could be graded.</p>
 <div class="example">
   <p class="ex-label">Example</p>
   <h4>A habit reinforced without the guard that made it safe</h4>
@@ -331,19 +348,9 @@ else:
 <pre>df = pd.read_csv('/app/data/train.csv')   <span class="c"># runs on import, and the file is not there</span></pre></div>
   </div>
 </div>
-<figure>
-  <img src="figures/invalid.svg" alt="Answers that could not be graded: missing-value failures fall from 15 to 9, failures from reading the training file at grading time rise from 3 to 8; missing output files and other crashes change little.">
-  <figcaption>Each ungradable answer scores −2. The two highlighted causes are the ones post-training changed.</figcaption>
-</figure>
+<p>Re-grading these answers with the training file available showed how much the artifact cost: all 8 of the post-trained model's failures, and 2 of the base model's 3, were otherwise complete, gradable answers. With the artifact removed, the overall gain from post-training doubles, from +0.09 to +0.18 (paired standard error 0.13). The re-grades are in <code>data/regrade_training_file.csv</code>.</p>
+<p>Two lessons. For post-training: filtering on outcomes reinforces whatever travels with success, so the environment has to make incidental habits either harmless or visible. For the next version of the environment: the instructions will say that only the output folder exists at grading time, and the agent will get a <code>check_submission</code> command that runs its script exactly as the grader does, which also catches missing-value bugs before they cost a −2.</p>
 
-<h2 id="challenges">Engineering challenges</h2>
-<div class="table-wrap"><table>
-  <tr><th>Problem</th><th>What I found</th></tr>
-  <tr><td>Serving a hybrid-attention model for agents</td><td>With 20 concurrent agent rollouts on one 48 GB GPU, conversations evicted each other from vLLM's prefix cache (48% hit rate) and the GPU spent its time re-reading history: 80 tokens/s generated. At 10–12 rollouts the hit rate rose to 83–91% and generation to about 190 tokens/s.</td></tr>
-  <tr><td>Multi-turn training needs exact tokens</td><td>Qwen3.5's chat template removes earlier reasoning from the history, so a conversation is no longer one sequence. With the model's own template, 8 rollouts split into 139 separate sequences; an append-only template plus the token IDs recorded during sampling merged 195 turns into 32.</td></tr>
-  <tr><td>A 248K vocabulary on long trajectories</td><td>Full logits for a 28K-token trajectory need 26 GB. Computing the loss only at the model's own tokens, in recomputed chunks, plus bf16 adapter arithmetic and chunked MLPs, fit 48K-token trajectories in 40.8 GB of a 48 GB card.</td></tr>
-  <tr><td>Grading must not leak the answer</td><td>The grader runs in a separate offline image; a reference solution scores identically across framework versions and network settings, and the agent's container never holds the truth.</td></tr>
-</table></div>
 <figure>
   <img src="figures/loss.svg" alt="Training loss by optimizer step, falling from 0.129 to about 0.095 over 16 steps and two epochs." style="max-width: 34rem">
   <figcaption>The loss is low from the start because the model trains on its own samples; the useful signal is the shift toward the passing ones.</figcaption>
