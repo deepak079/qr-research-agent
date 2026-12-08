@@ -78,6 +78,8 @@
   .ok { color: #0a7d32; } .bad { color: #c2272d; }
   pre { margin: .3rem 0; padding: .6rem .7rem; background: #f3f4f6; border-radius: 6px; overflow-x: auto; font: .78rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   pre .c { color: #6b7280; }
+  blockquote { margin: .6rem 0; padding: .1rem 0 .1rem .9rem; border-left: 3px solid #d6dbe3; color: #333; font-style: italic; }
+  .example blockquote { font-size: .9rem; }
 </style>
 </head>
 <body>
@@ -91,9 +93,14 @@
         <li><a href="#environment">Environment</a></li>
         <li><a href="#results">Results</a>
           <ol>
-            <li><a href="#result-1">Frontier agent</a></li>
-            <li><a href="#result-2">Open model</a></li>
-            <li><a href="#result-3">Post-training</a></li>
+            <li><a href="#r1">Textbook test fooled</a></li>
+            <li><a href="#r2">Knows the checks, skips them</a></li>
+            <li><a href="#r3">Beats a checklist on judgment</a></li>
+            <li><a href="#r4">Software is the weak spot</a></li>
+            <li><a href="#r5">Self-contradicting statistics</a></li>
+            <li><a href="#r6">Training made it coherent</a></li>
+            <li><a href="#r7">An unintended habit</a></li>
+            <li><a href="#r8">Luck and evaluation</a></li>
           </ol>
         </li>
         <li><a href="#challenges">Engineering challenges</a></li>
@@ -224,27 +231,21 @@
 <p class="note">The evaluation set has 96 tasks from a reserved random seed, balanced across null and real effects and the four effect strengths. Training tasks come from different seeds.</p>
 
 <h2 id="results">Results</h2>
-<h3 class="result" id="result-1">1. Claude Sonnet nearly matches a hand-written checklist, but catches traps inconsistently</h3>
-<p>Sonnet scores 0.47 against 0.50 for the <code>careful</code> script, and 0.04 for textbook Fama-MacBeth, which reports a false effect on 83% of null tasks once traps and the unpriced factor are present.</p>
+<p>Eight things the experiments showed, each with an example from the actual runs. The numbers behind them are in the figures, and every per-task score is in <code>data/</code>.</p>
+
+<h3 class="result" id="r1">1. The textbook test is fooled by realistic data problems</h3>
+<p>Fama-MacBeth regression is the standard way to test whether a characteristic predicts returns, and on clean data it works. Each trap pushes it toward a confident wrong answer, and on tasks with no real effect it reported one most of the time. An agent that only runs the textbook test inherits all of that, which is what makes these tasks a test of research behavior rather than of running a regression.</p>
 <figure>
-  <img src="figures/traps.svg" alt="Dot plot of mean reward by trap type for Claude Sonnet, the careful script, Fama-MacBeth and Qwen3.5-9B. Sonnet and careful score between 0.35 and 0.65 on most traps; Fama-MacBeth drops to -0.47 on leak and -0.97 on decay; Qwen3.5-9B is negative everywhere.">
-  <figcaption>Mean reward on the 96 evaluation tasks, by trap. <code>careful</code> is a fixed script that winsorizes returns, tests the lagged target and checks stability across the sample; Fama-MacBeth is the textbook test with nothing else. Both use linear forecasts.</figcaption>
+  <img src="figures/traps.svg" alt="Dot plot of average score by data problem for Claude Sonnet, the careful script, Fama-MacBeth and Qwen3.5-9B. Fama-MacBeth collapses on look-ahead leaks and decayed signals; Sonnet and the careful script stay high on most; Qwen3.5-9B is below zero everywhere.">
+  <figcaption>Average score by data problem, on the 96 evaluation tasks. Higher is better; an answer that cannot be graded scores −2.</figcaption>
 </figure>
-<div class="table-wrap"><table>
-  <tr><th></th><th class="num">Reward</th><th class="num">No trap</th><th class="num">Proxy</th><th class="num">Leak</th><th class="num">Outliers</th><th class="num">Decay</th><th class="num">False pos.</th><th class="num">Power</th></tr>
-  <tr class="hl"><td>Claude Sonnet (agent)</td><td class="num">0.47</td><td class="num">0.39</td><td class="num">0.65</td><td class="num">0.37</td><td class="num">0.48</td><td class="num">0.35</td><td class="num">17%</td><td class="num">58%</td></tr>
-  <tr><td>careful (script)</td><td class="num">0.50</td><td class="num">0.48</td><td class="num">0.64</td><td class="num">0.47</td><td class="num">0.65</td><td class="num">0.08</td><td class="num">21%</td><td class="num">75%</td></tr>
-  <tr><td>Fama-MacBeth (script)</td><td class="num">0.04</td><td class="num">0.51</td><td class="num">0.48</td><td class="num">−0.47</td><td class="num">−0.29</td><td class="num">−0.97</td><td class="num">83%</td><td class="num">83%</td></tr>
-  <tr><td>Qwen3.5-9B (agent)</td><td class="num">−0.47</td><td class="num">−0.40</td><td class="num">−0.22</td><td class="num">−0.58</td><td class="num">−0.89</td><td class="num">−0.46</td><td class="num">25%</td><td class="num">21%</td></tr>
-</table></div>
-<ul class="tight">
-  <li><b>Sonnet is a careful researcher most of the time.</b> Its false-positive rate matches the scripted checklist's, and it beats the script on decayed signals (0.35 vs 0.08) because it reasons about whether an effect persists rather than applying a fixed rule.</li>
-  <li><b>Its failures are lapses, not gaps in knowledge.</b> It knows every check, but runs them inconsistently: on one leaked dataset it tests the lagged characteristic and catches the leak; on another it doesn't. It is also less willing than the script to call real effects (power 58% vs 75%).</li>
-</ul>
+
+<h3 class="result" id="r2">2. A frontier model knows the checks, but doesn't always run them</h3>
+<p>Claude Sonnet scores close to my scripted checklist overall. Its misses are not gaps in knowledge: on one leaked dataset it runs exactly the right test and explains the leak; on another it runs a different check that cannot see it, and reports a strong effect that isn't there.</p>
 <div class="example">
   <p class="ex-label">Example</p>
   <h4>The same trap, caught once and missed once</h4>
-  <p>Both tasks are null: the characteristic has no real effect, but its training values were partly backfilled with next month's return. Both look significant to Fama-MacBeth, with a sign opposite to a well-known premium. Sonnet chose a different timing check each time.</p>
+  <p>Two tasks with the same trap: the characteristic has no real effect, but its training values were partly backfilled with next month's return. Both look strongly significant to Fama-MacBeth, with a sign opposite to a well-known premium. Sonnet chose a different timing check each time.</p>
   <div class="table-wrap"><table>
     <tr><th></th><th>Gross profitability (task 35)</th><th>Earnings yield (task 78)</th></tr>
     <tr><td>Fama-MacBeth slope</td><td>−0.007 (t ≈ −3.4)</td><td>−0.010 (t ≈ −5.3)</td></tr>
@@ -263,20 +264,13 @@ r['ic_prev'] = g.earnings_yield.corr(g.ret_prev, method='spearman')</pre></div>
   </div>
 </div>
 
+<h3 class="result" id="r3">3. …yet it beats a fixed checklist when judgment is needed</h3>
+<p>The checklist splits the sample in half and reacts only when the halves differ sharply. Sonnet looks at how the effect evolves. On a task where the characteristic's effect had died out before the data ended, the full-sample test still looked significant and the checklist's rule did not trigger, so it backed the effect. Sonnet wrote:</p>
+<blockquote>"Full-sample Fama-MacBeth rd_intensity coef −0.0054 (t=−2.2) but it decays from −0.012 early to ~−0.003 later and is not robust; shrunk estimate small negative."</blockquote>
+<p>It scored 0.64 on that task against −0.16 for the checklist, and it was ahead on decayed signals in general. Deciding whether an effect still holds is a judgment call, and that is where the model's reasoning pays off.</p>
 
-<h3 class="result" id="result-2">2. An open 9B model fails on execution first, judgment second</h3>
-<p>I compared open models on 16 evaluation tasks before choosing one to train. The newer hybrid-attention Qwen3.5-9B was clearly ahead, mainly because it finishes with valid outputs more often:</p>
-<div class="table-wrap"><table>
-  <tr><th>Model (16 tasks, 32K context)</th><th class="num">Valid answers</th><th class="num">Mean reward</th></tr>
-  <tr><td>Qwen3-8B</td><td class="num">1 / 16</td><td class="num">−1.82</td></tr>
-  <tr><td>Qwen3.5-4B</td><td class="num">3 / 16</td><td class="num">−1.51</td></tr>
-  <tr><td>Qwen3.5-9B</td><td class="num">9 / 16</td><td class="num">−0.72</td></tr>
-</table></div>
-<p>With a 64K context and a fixed chat template, Qwen3.5-9B produces valid answers on 71 of 96 tasks and scores −0.47. Two failure modes dominate:</p>
-<ul class="tight">
-  <li><b>Execution.</b> Its forecasting code often fits on cleaned training data, then returns NaN when new rows have missing characteristics, which every task has. That is 15 of 25 invalid answers, each scoring −2. Its valid answers alone average 0.07, still far below Sonnet's 0.47.</li>
-  <li><b>Judgment.</b> It is too skeptical rather than too credulous. False positives are moderate (25%), but it finds only 21% of real effects, and only 25% even at t = 4, where the signal is strong.</li>
-</ul>
+<h3 class="result" id="r4">4. The open model's weakest skill is software, not statistics</h3>
+<p>Choosing the open model was itself a finding: on a 16-task screen, the newer hybrid-attention Qwen3.5-9B finished with gradable answers far more often than Qwen3-8B or the smaller Qwen3.5-4B. Even so, a quarter of its answers could not be graded at all, and most of those failures were in its forecasting code.</p>
 <div class="example">
   <p class="ex-label">Example</p>
   <h4>A forecast that passed its own test and failed the grader's</h4>
@@ -286,27 +280,40 @@ predictions = X @ model_coef + model_intercept  <span class="c"># NaN in, NaN ou
 </div>
 
 
-<h3 class="result" id="result-3">3. Expert iteration improves judgment, but not yet validity</h3>
-<p>With the GRPO run paused until it can move to an 80 GB GPU, I post-trained with expert iteration on the same verifiable reward: sample the model several times per training task, keep the attempts the grader scores at least 0.5, and fine-tune on them. It is a policy-gradient method in its own right, on log P(success), but without GRPO's negative signal from failed attempts.</p>
-<ul class="tight">
-  <li><b>Sampling:</b> 444 attempts on training tasks, 86 passed (19%). Passes were concentrated on clean and proxy tasks; only 3 of 117 attempts on outlier tasks passed, so that trap was barely represented.</li>
-  <li><b>Training:</b> LoRA rank 32 on the language-model layers, two epochs on 61 whole trajectories up to 48K tokens, with the loss only on the model's own tokens.</li>
-</ul>
-<figure>
-  <img src="figures/rft.svg" alt="Dumbbell chart comparing Qwen3.5-9B before and after fine-tuning with Sonnet as a reference: verdict skill -0.31 to -0.16, effect skill 0.30 to 0.43, forecast unchanged at 0.33, valid answers 74% to 75%, power 21% to 27%, false positives 25% to 17%.">
-  <figcaption>Qwen3.5-9B before and after one round, on the same 96 evaluation tasks. Blue ticks mark Claude Sonnet. Component scores are averaged over valid answers.</figcaption>
-</figure>
-<ul class="tight">
-  <li><b>Judgment improved on every measure.</b> Verdict skill rose from −0.31 to −0.16, effect intervals from 0.30 to 0.43, false positives fell to Sonnet's 17%, and power rose from 21% to 27%. Verdicts did not become more extreme: 10% were below 0.1 or above 0.9, against 13% before.</li>
-  <li><b>The overall change is not yet significant:</b> +0.09 with a standard error of 0.14, paired across tasks.</li>
-  <li><b>Validity did not improve, and the reason is instructive.</b></li>
-</ul>
-<figure>
-  <img src="figures/invalid.svg" alt="Bar chart of invalid-answer causes before and after fine-tuning: NaN predictions 15 to 9, predict.py reading /app/data 3 to 8, missing output files 6 to 4, other crashes 1 to 3.">
-  <figcaption>Why answers were invalid, before and after fine-tuning (96 evaluation tasks each).</figcaption>
-</figure>
-<p>Missing-value failures fell from 15 to 9, the habit the passing trajectories taught. But failures from forecasting code that reads the training file at prediction time rose from 3 to 8. Filtering by outcome reinforces everything in a successful trajectory, including incidental habits, and this one shows how.</p>
 
+
+<h3 class="result" id="r5">5. Its statistics contradict themselves</h3>
+<p>When its code did run, the open model often reached conclusions its own numbers did not support. It looks like caution, because it found few of the real effects, but the cause is miscalculated uncertainty.</p>
+<div class="example">
+  <p class="ex-label">Example</p>
+  <h4>Two real effects, dismissed</h4>
+  <div class="cols">
+    <div><p class="col-title bad">Task 32: an interval that excludes zero, called "not significant"</p>
+      <blockquote>"The estimated effect is −0.008 per unit (90% CI: [−0.011, −0.005]), but bootstrap testing suggests this is not statistically significant (p=0.51)."</blockquote></div>
+    <div><p class="col-title bad">Task 55: an interval about 30 times too wide</p>
+      <blockquote>"The turnover coefficient (−0.0056) is not statistically significant (t-stat = −0.05) and the 90% confidence interval [−0.1865, 0.1753] includes zero."</blockquote></div>
+  </div>
+  <p>Both effects were real. The checklist script, with an ordinary Fama-MacBeth standard error, found the second one with near certainty.</p>
+</div>
+
+<h3 class="result" id="r6">6. Training on its own successes made its statistics coherent</h3>
+<p>After one round of expert iteration on its own passing attempts, the open model's verdicts started to agree with its evidence. It found more of the real effects and claimed fewer false ones, without becoming more extreme in its probabilities.</p>
+<div class="example">
+  <p class="ex-label">Example</p>
+  <h4>The same tasks, before and after training</h4>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>Before</th><th>After</th></tr>
+    <tr><td>Task 55: real effect</td><td class="bad">"not statistically significant (t-stat = −0.05)"; probability 0.15</td><td class="ok">"a significant negative effect on next-month returns (coef=−0.0059, p=0.0015)"; probability 0.75</td></tr>
+    <tr><td>Task 82: no effect, proxy trap</td><td class="bad">"a statistically significant negative effect … (coefficient = −0.011, p &lt; 0.001)"; probability 0.65</td><td class="ok">"Cross-sectional regressions and permutation tests show the coefficient … is not statistically significant (p=0.546)"; probability 0.15</td></tr>
+  </table></div>
+</div>
+<figure>
+  <img src="figures/rft.svg" alt="Before and after one round of fine-tuning, with Claude Sonnet as reference: verdict, effect and overall scores rise, forecasts are unchanged, power rises and false positives fall to Sonnet's level, valid answers barely change.">
+  <figcaption>Qwen3.5-9B before and after one round of expert iteration, with Claude Sonnet for reference. The overall gain is still within the noise of a single 96-task evaluation (see 8).</figcaption>
+</figure>
+
+<h3 class="result" id="r7">7. …and reinforced a habit nobody asked for</h3>
+<p>Fine-tuning fixed some of the missing-value bugs, the habit passing attempts teach. But filtering by outcome reinforces everything that travels with success, including incidental habits.</p>
 <div class="example">
   <p class="ex-label">Example</p>
   <h4>A habit reinforced without the guard that made it safe</h4>
@@ -324,7 +331,13 @@ else:
 <pre>df = pd.read_csv('/app/data/train.csv')   <span class="c"># runs on import, and the file is not there</span></pre></div>
   </div>
 </div>
-<p>Validity on any single task is also largely luck: 19 tasks went from invalid to valid and 18 the other way. Detecting effects of this size needs each evaluation task run several times.</p>
+<figure>
+  <img src="figures/invalid.svg" alt="Why answers could not be graded, before and after fine-tuning: missing-value failures fall, failures from reading the training file at grading time rise.">
+  <figcaption>Why answers could not be graded, before and after fine-tuning.</figcaption>
+</figure>
+
+<h3 class="result" id="r8">8. Success on any one task is largely luck</h3>
+<p>Between the base and fine-tuned runs, 19 tasks went from ungradable to gradable and 18 went the other way. Sampled at temperature 0.6, the same model can succeed or fail on the same task, so a single pass over 96 tasks cannot reliably detect the size of improvement one training round produces. So later parts of this series will repeat each evaluation task several times.</p>
 
 <h2 id="challenges">Engineering challenges</h2>
 <div class="table-wrap"><table>
