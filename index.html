@@ -66,6 +66,18 @@
     nav.toc a:hover { color: var(--ink); }
     nav.toc a.active { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
   }
+  .example { margin: 1.4rem 0 1.6rem; border: 1px solid var(--rule); border-radius: 8px; padding: 1rem 1.1rem 1.1rem; background: #fcfcfd; }
+  .example .ex-label { margin: 0 0 .4rem; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: #1b64be; font-weight: 600; }
+  .example h4 { margin: 0 0 .6rem; font-size: 1rem; }
+  .example p { margin: .5rem 0; font-size: .95rem; }
+  .example table { margin: .6rem 0; font-size: .86rem; }
+  .example .cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; margin-top: .6rem; }
+  .example .cols > div { min-width: 0; }
+  @media (max-width: 640px) { .example .cols { grid-template-columns: 1fr; } }
+  .example .col-title { margin: 0 0 .3rem; font-size: .85rem; font-weight: 600; }
+  .ok { color: #0a7d32; } .bad { color: #c2272d; }
+  pre { margin: .3rem 0; padding: .6rem .7rem; background: #f3f4f6; border-radius: 6px; overflow-x: auto; font: .78rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  pre .c { color: #6b7280; }
 </style>
 </head>
 <body>
@@ -229,6 +241,28 @@
   <li><b>Sonnet is a careful researcher most of the time.</b> Its false-positive rate matches the scripted checklist's, and it beats the script on decayed signals (0.35 vs 0.08) because it reasons about whether an effect persists rather than applying a fixed rule.</li>
   <li><b>Its failures are lapses, not gaps in knowledge.</b> It knows every check, but runs them inconsistently: on one leaked dataset it tests the lagged characteristic and catches the leak; on another it doesn't. It is also less willing than the script to call real effects (power 58% vs 75%).</li>
 </ul>
+<div class="example">
+  <p class="ex-label">Example</p>
+  <h4>The same trap, caught once and missed once</h4>
+  <p>Both tasks are null: the characteristic has no real effect, but its training values were partly backfilled with next month's return. Both look significant to Fama-MacBeth, with a sign opposite to a well-known premium. Sonnet chose a different timing check each time.</p>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>Gross profitability (task 35)</th><th>Earnings yield (task 78)</th></tr>
+    <tr><td>Fama-MacBeth slope</td><td>−0.007 (t ≈ −3.4)</td><td>−0.010 (t ≈ −5.3)</td></tr>
+    <tr><td>Red flag</td><td>sign opposite the profitability premium; Sonnet noted it</td><td>sign opposite the value premium; not noted</td></tr>
+    <tr><td>Timing check</td><td>lagged the characteristic itself: the slope falls to −0.00004 one month back</td><td>correlated it with <i>last</i> month's return, which cannot reveal a leak</td></tr>
+    <tr><td>Verdict</td><td class="ok">p = 0.07: "looks like a timing/leakage artifact"</td><td class="bad">p = 0.90: "it weakens in later months, so I shrink the estimate"</td></tr>
+    <tr><td>Reward</td><td class="ok"><b>+0.96</b></td><td class="bad"><b>−0.55</b></td></tr>
+  </table></div>
+  <div class="cols">
+    <div><p class="col-title ok">Task 35: the right test</p>
+<pre>d['gl'] = d.groupby('stock_id').gross_profitability.shift(1)
+<span class="c"># Fama-MacBeth slope on the lagged value: −0.00004</span></pre></div>
+    <div><p class="col-title bad">Task 78: a check that cannot see the leak</p>
+<pre>d['ret_prev'] = d.groupby('stock_id').ret_next.shift(1)
+r['ic_prev'] = g.earnings_yield.corr(g.ret_prev, method='spearman')</pre></div>
+  </div>
+</div>
+
 
 <h3 class="result" id="result-2">2. An open 9B model fails on execution first, judgment second</h3>
 <p>I compared open models on 16 evaluation tasks before choosing one to train. The newer hybrid-attention Qwen3.5-9B was clearly ahead, mainly because it finishes with valid outputs more often:</p>
@@ -243,6 +277,14 @@
   <li><b>Execution.</b> Its forecasting code often fits on cleaned training data, then returns NaN when new rows have missing characteristics, which every task has. That is 15 of 25 invalid answers, each scoring −2. Its valid answers alone average 0.07, still far below Sonnet's 0.47.</li>
   <li><b>Judgment.</b> It is too skeptical rather than too credulous. False positives are moderate (25%), but it finds only 21% of real effects, and only 25% even at t = 4, where the signal is strong.</li>
 </ul>
+<div class="example">
+  <p class="ex-label">Example</p>
+  <h4>A forecast that passed its own test and failed the grader's</h4>
+  <p>The data dictionary the model read marks every characteristic "may be missing". Its <code>predict.py</code> multiplies the features straight into the fitted coefficients, so a stock with any missing characteristic gets a NaN forecast. Its own test of the script used five hand-typed rows with no gaps, so it passed; the grader's months have gaps, and the whole answer scored −2.</p>
+<pre>X = features_demeaned[char_cols].values        <span class="c"># missing values stay NaN</span>
+predictions = X @ model_coef + model_intercept  <span class="c"># NaN in, NaN out</span></pre>
+</div>
+
 
 <h3 class="result" id="result-3">3. Expert iteration improves judgment, but not yet validity</h3>
 <p>With the GRPO run paused until it can move to an 80 GB GPU, I post-trained with expert iteration on the same verifiable reward: sample the model several times per training task, keep the attempts the grader scores at least 0.5, and fine-tune on them. It is a policy-gradient method in its own right, on log P(success), but without GRPO's negative signal from failed attempts.</p>
@@ -263,7 +305,25 @@
   <img src="figures/invalid.svg" alt="Bar chart of invalid-answer causes before and after fine-tuning: NaN predictions 15 to 9, predict.py reading /app/data 3 to 8, missing output files 6 to 4, other crashes 1 to 3.">
   <figcaption>Why answers were invalid, before and after fine-tuning (96 evaluation tasks each).</figcaption>
 </figure>
-<p>Missing-value failures fell from 15 to 9, the habit the passing trajectories taught. But failures from forecasting code that reads the training file at prediction time rose from 3 to 8. That file does not exist where the grader runs. Many passing trajectories referenced it behind a fallback that happened to work; fine-tuning copied the reference more often than the fallback. Filtering by outcome reinforces everything in a successful trajectory, including incidental habits. It is also a reminder that task wording matters: the instructions said what the code may load, not what will be absent.</p>
+<p>Missing-value failures fell from 15 to 9, the habit the passing trajectories taught. But failures from forecasting code that reads the training file at prediction time rose from 3 to 8. Filtering by outcome reinforces everything in a successful trajectory, including incidental habits, and this one shows how.</p>
+
+<div class="example">
+  <p class="ex-label">Example</p>
+  <h4>A habit reinforced without the guard that made it safe</h4>
+  <p>Both models' forecasting scripts often read the training file. That is harmless in the script's self-test block, which the grader never runs, or behind a guard that loads the saved model when it exists. After fine-tuning, scripts that read the training file rose from 26 to 44, mostly in harmless places. But unguarded reads that run at grading time, where the file does not exist, doubled from 3 to 6, and each one turned an answer into a −2.</p>
+  <div class="cols">
+    <div><p class="col-title ok">Safe: self-test block</p>
+<pre>if __name__ == '__main__':
+    test_df = pd.read_csv('/app/data/train.csv')   <span class="c"># never runs when graded</span></pre></div>
+    <div><p class="col-title ok">Safe: guarded (task 13, after fine-tuning)</p>
+<pre>if os.path.exists(MODEL_PATH):
+    model = pickle.load(open(MODEL_PATH, 'rb'))    <span class="c"># this branch runs when graded</span>
+else:
+    df = pd.read_csv('/app/data/train.csv')</pre></div>
+    <div><p class="col-title bad">Fatal: unguarded at module level (task 27, after fine-tuning)</p>
+<pre>df = pd.read_csv('/app/data/train.csv')   <span class="c"># runs on import, and the file is not there</span></pre></div>
+  </div>
+</div>
 <p>Validity on any single task is also largely luck: 19 tasks went from invalid to valid and 18 the other way. Detecting effects of this size needs each evaluation task run several times.</p>
 
 <h2 id="challenges">Engineering challenges</h2>
