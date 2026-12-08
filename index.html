@@ -84,6 +84,18 @@
   .group .group-label { margin: 0; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: .9rem; display: grid; place-items: center; flex: none; position: relative; top: .15rem; }
   .group h3.group-title { margin: 0; font-size: 1.3rem; }
   h4.result { font-size: 1.12rem; margin: 2rem 0 .6rem; line-height: 1.35; }
+  .brief { margin: 1.6rem 0 1rem; padding: 1.1rem 1.3rem .9rem; background: var(--tint); border-radius: 8px; }
+  .brief .brief-label { margin: 0 0 .4rem; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: #1b64be; font-weight: 600; }
+  .brief ul { margin: 0; padding-left: 1.1rem; }
+  .brief li { margin: .55rem 0; }
+  details.more { margin: .4rem 0 1.2rem; }
+  details.more > summary { cursor: pointer; color: var(--accent); font-size: .9rem; font-weight: 600; list-style: none; display: inline-block; }
+  details.more > summary::-webkit-details-marker { display: none; }
+  details.more > summary::before { content: "+ "; }
+  details.more[open] > summary::before { content: "− "; }
+  details.more[open] { padding-left: .95rem; border-left: 2px solid var(--rule); }
+  details.more[open] > summary { margin-bottom: .3rem; }
+  p.takeaway { font-size: 1.02rem; }
 </style>
 </head>
 <body>
@@ -93,6 +105,7 @@
     <li><a href="#top">Introduction</a></li>
     <li><a href="#part-1">Part 1: post-training for research behavior</a>
       <ol>
+        <li><a href="#brief">In brief</a></li>
         <li><a href="#approach">Approach</a></li>
         <li><a href="#environment">Environment</a></li>
         <li><a href="#results">Results</a>
@@ -118,7 +131,7 @@
             <li><a href="#ch-serving">Many attempts on one GPU</a></li>
             <li><a href="#ch-template">Whole conversations</a></li>
             <li><a href="#ch-memory">GPU memory</a></li>
-            <li><a href="#harness">Harness and training</a></li>
+            <li><a href="#harness">What training amplifies</a></li>
           </ol>
         </li>
         <li><a href="#compute">Compute</a></li>
@@ -146,6 +159,16 @@
 </div>
 <p>Part 1 isolates the testing step: given a hypothesis and a dataset, what does <b>good research behavior</b> look like? Check the data for problems, choose an appropriate test, decide whether the evidence supports the hypothesis, state the effect with honest uncertainty, and deliver forecasting code that works. I score that behavior against a hidden truth, then try to teach it to an open model. Deciding which hypotheses are worth testing comes in Part 5.</p>
 
+<div class="brief" id="brief">
+  <p class="brief-label">Part 1 in brief</p>
+  <ul>
+    <li><b>Research judgment can be graded when the truth is known.</b> I built simulated research tasks with a hidden truth that scores an agent's conclusion, its effect estimate and its forecast. Two thirds of the datasets hide a problem that a careful researcher would catch.</li>
+    <li><b>The frontier model is skeptical, not careless.</b> Claude Sonnet runs the right checks and rarely claims an effect that isn't there, but once it finds a problem it often throws away a real effect too. The textbook test makes the opposite mistake.</li>
+    <li><b>A small open model learned to be coherent.</b> After one round of training on its own successful attempts, Qwen3.5-9B's conclusions started to agree with its own numbers: fewer false alarms, more real effects found, fewer crashes.</li>
+    <li><b>The hard part is the environment, not the model.</b> Most of the work went into sealed grading, serving long agent conversations, and fitting them into one GPU. The sharpest lesson: training amplifies whatever travels with success, including habits that have nothing to do with research.</li>
+  </ul>
+</div>
+
 <h2 id="approach">The approach</h2>
 <p>I treat good research behavior as something an open model can learn: build tasks where an agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way. Part 1 takes the first step on each:</p>
 <ol class="approach">
@@ -156,7 +179,8 @@
       <li>a script that forecasts returns for months it has never seen</li>
     </ul>
     Two thirds of the tasks hide a data problem that a careful researcher would catch: a look-ahead leak, a signal that has decayed, data-error outliers, or a characteristic that is only a proxy for another. Each deliverable is scored against the truth (<a href="#environment">details below</a>).</li>
-  <li><b>Reference points.</b> The same 96 evaluation tasks are run by agents and by scripted baselines, to see what good research looks like and where each kind of model fails.
+  <li><b>Reference points.</b> The same 96 evaluation tasks are run by a frontier model (Claude Sonnet 5.5 in Claude Code), by the open model I train (Qwen3.5-9B), and by scripted baselines with no LLM: the textbook Fama-MacBeth test, and a <i>careful</i> checklist that runs the checks a careful researcher would.
+    <details class="more"><summary>All agents and baselines</summary>
     <ul class="deliver">
       <li><b>Agents:</b>
         <ul class="deliver">
@@ -173,11 +197,12 @@
         </ul>
       </li>
     </ul>
+    </details>
   </li>
   <li><b>Post-training an open model on that reward.</b> Two methods, both on the same verifiable reward:
     <ul class="deliver">
-      <li><i>GRPO (online RL), attempted.</i> I built a multi-turn GRPO pipeline with SkyRL: the agent's research attempts run inside the sandboxed tasks, and every turn's tokens and log-probabilities are recorded for policy-gradient updates. Rollouts, rewards and the log-probability pass all ran on a single NVIDIA RTX A6000 (48 GB) with 14 vCPUs and 100 GB of RAM, at about 40 minutes per step, but its 48 GB of GPU memory was not sufficient for the policy update, so the run stopped there. A full run needs one H100 (80 GB) for about 14 hours.</li>
-      <li><i>Expert iteration (rejection-sampling fine-tuning), completed.</i> 444 sampled research attempts on training tasks, the 72 the grader passed, and LoRA fine-tuning on whole multi-turn trajectories of up to 48K tokens, evaluated on the same 96 tasks as every other agent.</li>
+      <li><i>GRPO (online RL), attempted.</i> I built a multi-turn GRPO pipeline with SkyRL, in which the agent's research attempts run inside the sandboxed tasks. Rollouts, rewards and the log-probability pass all ran on a single NVIDIA RTX A6000, but its 48 GB of GPU memory was not sufficient for the policy update. A full run needs one H100 (80 GB) for about 14 hours.</li>
+      <li><i>Expert iteration (rejection-sampling fine-tuning), completed.</i> The model attempted 444 training tasks; I kept the 72 attempts the grader passed and fine-tuned the model on them, whole conversations of up to 48K tokens, then evaluated it on the same 96 tasks as every other agent.</li>
     </ul>
     Completing GRPO and hint-guided sampling come in Part 3.</li>
 </ol>
@@ -186,7 +211,9 @@
 
 <h2 id="environment">The environment in detail</h2>
 <p>Real returns cannot grade a research agent: a single backtest is dominated by noise, and language models may have seen the outcomes during pretraining. So every task is simulated, and the grader holds the truth.</p>
+<details class="more"><summary>How the data is simulated</summary>
 <p>The simulation follows Gu, Kelly and Xiu (2020). Characteristics are persistent and ranked within each month, and the true expected return is linear in some characteristics and nonlinear in others. Returns add a market factor, heavy-tailed noise, and an unpriced factor whose loadings depend on the target, which inflates naive t-statistics. About 2% of characteristic values are missing. Half the tasks are null; on the rest, the target's effect is set to a Fama-MacBeth t-statistic of 1 to 4, so some real effects are barely detectable. Forecasts are scored on 60 later months, after a one-month gap.</p>
+</details>
 
 <figure>
 <svg viewBox="0 0 760 300" role="img" aria-label="How a task is generated, solved and graded">
@@ -228,13 +255,15 @@
 </figure>
 
 <h3>What is scored</h3>
+<p>The verdict, the effect estimate and the forecast are each scored against the truth. An uninformative answer scores about 0, so a confident wrong answer is worse than admitting uncertainty, as in real research.</p>
+<details class="more"><summary>Scoring rules</summary>
 <div class="table-wrap"><table>
   <tr><th>Component</th><th>Agent reports</th><th>Score</th></tr>
   <tr><td>Verdict (40%)</td><td>probability that the hypothesis is true</td><td>Brier skill: 0 for saying 50%, 1 for certainty and right, −3 for certainty and wrong</td></tr>
   <tr><td>Effect (20%)</td><td>effect size with a 90% interval</td><td>interval score (Gneiting and Raftery 2007), scaled so the interval [0, 0] scores 0</td></tr>
   <tr><td>Forecast (40%)</td><td><code>predict.py</code> for later months</td><td>1 − MSE against the true g* relative to a zero forecast, within each month</td></tr>
 </table></div>
-<p>An uninformative answer scores about 0, so a confident wrong answer is worse than admitting uncertainty, as in real research.</p>
+</details>
 
 <h3>Data traps</h3>
 <p>Clean tasks turned out to be formulaic: a frontier agent solved them with three commands and a textbook regression. So two thirds of tasks carry one data problem, each built so plain Fama-MacBeth is fooled by 2.5 to 5 standard errors, while a careful researcher can detect it from the training data alone.</p>
@@ -328,34 +357,45 @@ predictions = X @ model_coef + model_intercept  <span class="c"># NaN in, NaN ou
 </figure>
 
 <h2 id="challenges">Engineering challenges</h2>
-<p>Most of the work in Part 1 was not the model but the machinery around it: an environment where an agent's research can be graded without leaking the answer, a way to run hundreds of long agent attempts on one rented GPU, and a training setup that fits a 9-billion-parameter model's long conversations into that GPU's memory. These are the problems that took the most time.</p>
+<p>Most of the work in Part 1 was not the model but the machinery around it. Each challenge below is summed up in a few sentences; open the details for how it was solved.</p>
 
 <h3 id="ch-grading">Grading without leaking the answer</h3>
-<p><b>Why it matters.</b> Every task has a hidden truth: whether the effect is real, how large it is, and the returns in the months after the data ends. If an agent can see any of it, the score is meaningless, and a model trained on that score learns to look for the answer instead of doing research.</p>
-<p><b>What I built.</b> Each task runs as a pair of sealed containers. The agent's container holds the training data and the instructions, never the truth or the later months. When the agent finishes, its output folder is handed to a separate grading container with no network access, which runs the agent's forecasting script on the later months and scores everything against the truth.</p>
-<p><b>How I checked it.</b> A reference solution gets exactly the same score whichever version of the evaluation framework runs it and whether or not the network is on, and a test agent that tries to reach the network from inside a task is blocked.</p>
+<p class="takeaway">If an agent can see any of the hidden truth, its score is meaningless, and a model trained on that score learns to look for the answer instead of doing research. So each task runs as two sealed containers: the agent works in one, and a separate container with no network grades what it leaves behind.</p>
+<details class="more"><summary>More detail</summary>
+<p>The agent's container holds the training data and the instructions, never the truth or the later months. When the agent finishes, its output folder is handed to the grading container, which runs the agent's forecasting script on the later months and scores everything against the truth.</p>
+<p>To check the seal: a reference solution gets exactly the same score whichever version of the evaluation framework runs it and whether or not the network is on, and a test agent that tries to reach the network from inside a task is blocked.</p>
+</details>
 
 <h3 id="ch-serving">Running many agent attempts on one GPU</h3>
-<p><b>Why it matters.</b> Training data and evaluations both come from agent attempts: conversations of about twenty turns in which the model reads the data, runs code, and reads the output. Every turn re-sends the whole conversation so far, which grows to 30,000 to 60,000 tokens. Hundreds of attempts are needed, so they run many at a time on one GPU. The model server (vLLM) keeps each conversation's history in a cache, so that each turn only has to process the newest text.</p>
+<p class="takeaway">An agent attempt is a conversation of about twenty turns that grows to 30,000–60,000 tokens, and training needs hundreds of them. Running more attempts at once made sampling slower, not faster: the bottleneck was the server's memory of each conversation, not the GPU's speed.</p>
+<details class="more"><summary>More detail</summary>
+<p><b>Why it matters.</b> In each turn the model reads the data, runs code and reads the output, and every turn re-sends the whole conversation so far. The model server (vLLM) keeps each conversation's history in a cache, so that each turn only has to process the newest text.</p>
 <p><b>What went wrong.</b> With 20 attempts running at once, the cache could not hold all their histories. While one attempt waited for its code to run, the others pushed its history out of the cache, and its next turn had to process the whole conversation again. The GPU spent most of its time re-reading old text: only about 80 tokens of new text per second, and fewer than half of the history lookups found the history still cached.</p>
-<p><b>What I did.</b> Ran 10 to 12 attempts at a time instead. Each history then stayed cached between turns: 83 to 91% of lookups found it, and the server produced about 190 tokens per second, more than twice as much with fewer attempts running. For long agent conversations, the cache, not the GPU's raw speed, set the pace.</p>
+<p><b>What I did.</b> Ran 10 to 12 attempts at a time instead. Each history then stayed cached between turns: 83 to 91% of lookups found it, and the server produced about 190 tokens per second, more than twice as much with fewer attempts running.</p>
+</details>
 
 <h3 id="ch-template">Training on whole conversations</h3>
-<p><b>Why it matters.</b> To train on an agent's attempt, the model has to be shown exactly the text it saw and wrote at every turn. A chat model turns a conversation into text through a <i>chat template</i>, which decides how earlier turns appear in each new prompt.</p>
-<p><b>What went wrong.</b> Qwen3.5's own template removes the model's earlier reasoning from the history it shows on the next turn. So what the model saw at turn ten was not a continuation of what it saw at turn nine, and one conversation could not be trained as one sequence. In a first test, 8 attempts broke into 139 separate fragments.</p>
-<p><b>What I did.</b> Wrote an append-only version of the template, which keeps every earlier turn exactly as generated, served the model with it, and recorded the exact tokens of every turn while sampling. Each attempt then trains as one whole conversation, with the loss on the model's own turns only.</p>
+<p class="takeaway">To learn from an attempt, the model must be trained on exactly the text it saw and wrote at every turn. Qwen3.5's chat format rewrites the history between turns, so one attempt fell apart into many disconnected pieces. I changed the format so history is only ever appended to, and each attempt trains as one conversation.</p>
+<details class="more"><summary>More detail</summary>
+<p>A chat model turns a conversation into text through a <i>chat template</i>, which decides how earlier turns appear in each new prompt. Qwen3.5's own template removes the model's earlier reasoning from the history it shows on the next turn, so what the model saw at turn ten was not a continuation of what it saw at turn nine. In a first test, 8 attempts broke into 139 separate fragments.</p>
+<p>I wrote an append-only version of the template, which keeps every earlier turn exactly as generated, served the model with it, and recorded the exact tokens of every turn while sampling. The loss is computed on the model's own turns only.</p>
+</details>
 
 <h3 id="ch-memory">Fitting long conversations into GPU memory</h3>
-<p><b>Why it matters.</b> At every position, a language model scores every entry in its vocabulary to predict the next token, and Qwen3.5's vocabulary has 248,000 entries. For a 28,000-token conversation, those scores alone take 26 GB, more than half of the 48 GB card, before counting the model itself.</p>
-<p><b>What I did.</b> Computed the scores only at the positions the model wrote, a chunk at a time, recomputing them during the backward pass instead of storing them. I also ran the adapter's arithmetic in lower precision and processed the model's feed-forward layers in chunks. Conversations of up to 48,000 tokens then fit, peaking at 40.8 GB; the 11 longer ones, of 72, were left out. Online RL with GRPO needs more memory still for its policy update, and on this card it did not fit.</p>
+<p class="takeaway">At every position, a language model scores each of the 248,000 entries in Qwen3.5's vocabulary to predict the next token. For one long conversation those scores alone fill more than half of a 48 GB GPU. Computing them only where the model wrote, a small piece at a time, made conversations of up to 48,000 tokens fit.</p>
+<details class="more"><summary>More detail</summary>
+<p>For a 28,000-token conversation, the vocabulary scores take 26 GB before counting the model itself. I computed them only at the positions the model wrote, a chunk at a time, recomputing them during the backward pass instead of storing them. I also ran the adapter's arithmetic in lower precision and processed the model's feed-forward layers in chunks. Memory then peaked at 40.8 GB; the 11 longest of the 72 passing attempts were left out. Online RL with GRPO needs more memory still for its policy update, and on this card it did not fit.</p>
 <p>Once it fit, training itself was uneventful:</p>
 <figure>
   <img src="figures/loss.svg" alt="Training loss by optimizer step, falling from 0.129 to about 0.095 over 16 steps and two epochs." style="max-width: 34rem">
   <figcaption>The loss is low from the start because the model trains on its own samples; the useful signal is the shift toward the passing ones.</figcaption>
 </figure>
+</details>
 
-<h3 id="harness">The grading harness shaped what training reinforced</h3>
-<p><b>What happened.</b> The grading container holds only the agent's output folder, not the training data. The instructions said what the forecasting script may load, but not that the training data would be absent at grading time. So a script that reads the training file when it is run cannot be graded. That is not a research behavior, but it decided whether an answer counted.</p>
+<h3 id="harness">Training amplifies whatever travels with success</h3>
+<p class="takeaway">Training on successful attempts reinforces everything in them, not only the research. A detail of my grading setup, unrelated to research quality, decided whether some answers counted, and fine-tuning made the habit that triggered it more common. It hid half of the measured gain from training.</p>
+<details class="more"><summary>More detail</summary>
+<p><b>What happened.</b> The grading container holds only the agent's output folder, not the training data. The instructions said what the forecasting script may load, but not that the training data would be absent at grading time. So a script that reads the training file when it is run cannot be graded.</p>
 <div class="example">
   <p class="ex-label">Example</p>
   <h4>A habit reinforced without the guard that made it safe</h4>
@@ -374,7 +414,8 @@ else:
   </div>
 </div>
 <p><b>What it cost.</b> Re-grading these answers with the training file available showed that all 8 of the post-trained model's failures, and 2 of the base model's 3, were otherwise complete, gradable answers. With the artifact removed, the overall gain from post-training doubles, from +0.09 to +0.18 (paired standard error 0.13). The re-grades are in <code>data/regrade_training_file.csv</code>.</p>
-<p><b>Lessons.</b> For post-training: filtering on outcomes reinforces whatever travels with success, so the environment has to make incidental habits either harmless or visible. For the next version of the environment: the instructions will say that only the output folder exists at grading time, and the agent will get a <code>check_submission</code> command that runs its script exactly as the grader does, which also catches missing-value bugs before they cost a −2.</p>
+<p><b>What changes.</b> The environment has to make incidental habits either harmless or visible. In the next version, the instructions will say that only the output folder exists at grading time, and the agent will get a <code>check_submission</code> command that runs its script exactly as the grader does, which also catches missing-value bugs before they cost a −2.</p>
+</details>
 
 <h2 id="compute">Compute</h2>
 <p>About 25 GPU-hours on single NVIDIA RTX A6000 instances (48 GB GPU, 14 vCPUs, 100 GB RAM), across three sessions of sampling, training and evaluation, with Claude running through a standard subscription. Everything ran on one laptop plus one or two rented GPUs at a time.</p>
@@ -386,10 +427,14 @@ else:
 <p>Part 1 built the measurement. The next parts use it to build the agent.</p>
 <ol class="series">
   <li class="current"><b>Part 1: post-training an LLM for good research behavior.</b> Given a hypothesis and data, does an agent reach the right conclusion, and can training make an open model more reliable? <span class="status">This page</span></li>
-  <li><b>Part 2: choosing the right method.</b> The target's own effect is always linear today, so no task rewards noticing that a linear test is the wrong tool. Next: threshold and U-shaped effects that fool linear tests, sparse versus dense signals, low-rank structure across horizons, and scoring estimator-selection regret against the hidden truth, with some forms held out to test generalization.</li>
-  <li><b>Part 3: stronger training signals.</b> Hint-guided sampling: sample trap tasks with a hint ("compare the lagged characteristic"), keep passing attempts, and train on them without the hint, so the model learns to run the check unprompted. Then online RL: GRPO with a learned turn-level critic also pushes down bad habits, which filtering cannot do; with the pipeline built here, a full run takes about 14 hours on one H100 (80 GB).</li>
-  <li><b>Part 4: learning from experience.</b> Frontier models already know every check; they lack consistency. A playbook that Claude writes and refines from grader feedback on training tasks, frozen before evaluation, tests whether memory and context engineering can close that gap without training, on exactly the same tasks.</li>
-  <li><b>Part 5: forming hypotheses.</b> In Part 1 the hypothesis is given. Next, the agent chooses what to test among many candidate characteristics, and the score accounts for multiple testing, so a search that tries 50 ideas and reports the best one is penalized as data snooping.</li>
+  <li><b>Part 2: choosing the right method.</b> Can the agent tell when a linear test is the wrong tool, and pick a method that fits the data?
+    <details class="more"><summary>More detail</summary><p>The target's own effect is always linear today, so no task rewards noticing that a linear test is the wrong tool. Next: threshold and U-shaped effects that fool linear tests, sparse versus dense signals, low-rank structure across horizons, and scoring estimator-selection regret against the hidden truth, with some forms held out to test generalization.</p></details></li>
+  <li><b>Part 3: stronger training signals.</b> Teach the checks the model rarely finds on its own, and push down bad habits, which training only on successes cannot do.
+    <details class="more"><summary>More detail</summary><p>Hint-guided sampling: sample trap tasks with a hint ("compare the lagged characteristic"), keep passing attempts, and train on them without the hint, so the model learns to run the check unprompted. Then online RL: GRPO with a learned turn-level critic; with the pipeline built here, a full run takes about 14 hours on one H100 (80 GB).</p></details></li>
+  <li><b>Part 4: learning from experience.</b> Frontier models already know every check; they lack consistency. Can a playbook that the model writes for itself from grader feedback close that gap without any training?
+    <details class="more"><summary>More detail</summary><p>Claude writes and refines the playbook from grader feedback on training tasks; it is frozen before evaluation and tested on exactly the same tasks, so the comparison with post-training is direct.</p></details></li>
+  <li><b>Part 5: forming hypotheses.</b> The agent decides what to test among many candidate ideas, and the score penalizes data snooping.
+    <details class="more"><summary>More detail</summary><p>In Part 1 the hypothesis is given. In Part 5 the agent chooses among many candidate characteristics, and the score accounts for multiple testing, so a search that tries 50 ideas and reports the best one is penalized.</p></details></li>
 </ol>
 <p>Throughout: lower-noise evaluation, repeating each evaluation task two or three times to detect differences of about 0.1.</p>
 
