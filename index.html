@@ -163,9 +163,9 @@
   <p class="brief-label">Part 1 in brief</p>
   <ul>
     <li><b>Research judgment can be graded when the truth is known.</b> I built simulated research tasks with a hidden truth that scores an agent's conclusion, its effect estimate and its forecast. Two thirds of the datasets hide a problem that a careful researcher would catch.</li>
-    <li><b>The frontier model is skeptical, not careless.</b> Claude Sonnet runs the right checks and rarely claims an effect that isn't there, but once it finds a problem it often throws away a real effect too. The textbook test makes the opposite mistake.</li>
+    <li><b>Claude Sonnet checks the data, then over-corrects.</b> It runs the right checks and rarely claims an effect that isn't there, but once it finds a problem it often throws away a real effect too. The textbook test claims an effect on most tasks that have none.</li>
     <li><b>A small open model learned to be coherent.</b> After one round of training on its own successful attempts, Qwen3.5-9B's conclusions started to agree with its own numbers: fewer false alarms, more real effects found, fewer crashes.</li>
-    <li><b>The hard part is the environment, not the model.</b> Most of the work went into sealed grading, serving long agent conversations, and fitting them into one GPU. The sharpest lesson: training amplifies whatever travels with success, including habits that have nothing to do with research.</li>
+    <li><b>Most of the work went into the environment:</b> sealed grading, serving long agent conversations, and fitting them into one GPU's memory. The main lesson was that training reinforces everything in a successful attempt, including habits that have nothing to do with research.</li>
   </ul>
 </div>
 
@@ -193,7 +193,7 @@
         <ul class="deliver">
           <li><i>Fama-MacBeth</i>, the textbook test: monthly cross-sectional regressions on all ten characteristics, then the target's average slope and its t-statistic. Nothing else.</li>
           <li><i>Calibrated Fama-MacBeth</i>: the same estimate, with the t-statistic turned into a calibrated probability.</li>
-          <li><i>careful</i>: Fama-MacBeth after the checks a careful researcher would run (winsorizing returns, comparing the target with its lagged value to detect look-ahead, comparing the two halves of the sample), with a calibrated probability. It was written knowing which traps exist, so it is an informed upper reference, not a blind researcher.</li>
+          <li><i>careful</i>: Fama-MacBeth after the checks a careful researcher would run (winsorizing returns, comparing the target with its lagged value to detect look-ahead, comparing the two halves of the sample), with a calibrated probability. It was written knowing which traps exist, so it serves as an upper reference.</li>
         </ul>
       </li>
     </ul>
@@ -289,7 +289,7 @@
 </figure>
 
 <h4 class="result" id="r2">Claude Sonnet catches data problems, then over-corrects</h4>
-<p>Its caution is not carelessness. On leaked datasets it ran the right check, testing the characteristic's earlier values, on 16 of 18 tasks, and it caught most of the leaks. Its errors came afterwards: once it had found a data problem, it tended to discard the effect entirely, even when a real effect was still there.</p>
+<p>On 16 of the 18 leaked datasets, Claude Sonnet compared the characteristic with its earlier values, which is the right check for a leak, and it caught most of the leaks. But after finding a problem, it often concluded there was no effect at all, even when a real effect was still there.</p>
 <div class="example">
   <p class="ex-label">Example</p>
   <h4>The same diagnosis, opposite outcomes</h4>
@@ -305,13 +305,13 @@
   <p class="note">Sonnet skipped the earlier-value check on two leaked tasks; on one of them (task 78) it reported a strong effect that was only the leak.</p>
 </div>
 
-<h4 class="result" id="r3">…yet it beats a fixed checklist when judgment is needed</h4>
+<h4 class="result" id="r3">Claude Sonnet beats a fixed checklist when judgment is needed</h4>
 <p>The checklist splits the sample in half and reacts only when the halves differ sharply. Sonnet looks at how the effect evolves. On a task where the characteristic's effect had died out before the data ended, the full-sample test still looked significant and the checklist's rule did not trigger, so it backed the effect. Sonnet wrote:</p>
 <blockquote>"Full-sample Fama-MacBeth rd_intensity coef −0.0054 (t=−2.2) but it decays from −0.012 early to ~−0.003 later and is not robust; shrunk estimate small negative."</blockquote>
 <p>It scored 0.64 on that task against −0.16 for the checklist, and it was ahead on decayed signals in general. Deciding whether an effect still holds is a judgment call, and that is where the model's reasoning pays off.</p>
 
 <div class="group" id="group-open"><p class="group-label">B</p><h3 class="group-title">The open model, before and after post-training</h3></div>
-<p>Choosing the open model was itself a finding: on a 16-task screen, the newer hybrid-attention Qwen3.5-9B finished with gradable answers far more often than Qwen3-8B or the smaller Qwen3.5-4B. It is the model I post-trained. Its problems, and what one round of expert iteration did to them, come in two kinds.</p>
+<p>On a 16-task screen, Qwen3.5-9B, the newer hybrid-attention model, finished with gradable answers far more often than Qwen3-8B or the smaller Qwen3.5-4B, so it is the model I post-trained. Its problems, and what one round of expert iteration did to them, come in two kinds.</p>
 
 <h4 class="result" id="r4">Statistical reasoning: from self-contradiction to coherence</h4>
 <p><b>Before.</b> When its code ran, the base model often reached conclusions its own numbers did not support. It looked like caution, because it found few of the real effects, but the cause was miscalculated uncertainty.</p>
@@ -342,7 +342,7 @@
 </figure>
 
 <h4 class="result" id="r5">Coding: fewer crashes on missing data</h4>
-<p><b>Before.</b> A quarter of the base model's answers could not be graded at all, most because its forecasting code broke on missing values. Every task has them, and the data dictionary says so. Handling missing data properly is part of good research behavior, not a formality.</p>
+<p><b>Before.</b> A quarter of the base model's answers could not be graded at all, most because its forecasting code broke on missing values. Every task has them, and the data dictionary says so. Handling missing data properly is part of good research behavior.</p>
 <div class="example">
   <p class="ex-label">Example</p>
   <h4>A forecast that passed its own test and failed the grader's</h4>
@@ -357,7 +357,7 @@ predictions = X @ model_coef + model_intercept  <span class="c"># NaN in, NaN ou
 </figure>
 
 <h2 id="challenges">Engineering challenges</h2>
-<p>Most of the work in Part 1 was not the model but the machinery around it. Each challenge below is summed up in a few sentences; open the details for how it was solved.</p>
+<p>Most of the work in Part 1 went into the machinery around the model. Each challenge below is summed up in a few sentences; open the details for how it was solved.</p>
 
 <h3 id="ch-grading">Grading without leaking the answer</h3>
 <p class="takeaway">If an agent can see any of the hidden truth, its score is meaningless, and a model trained on that score learns to look for the answer instead of doing research. So each task runs as two sealed containers: the agent works in one, and a separate container with no network grades what it leaves behind.</p>
@@ -367,7 +367,7 @@ predictions = X @ model_coef + model_intercept  <span class="c"># NaN in, NaN ou
 </details>
 
 <h3 id="ch-serving">Running many agent attempts on one GPU</h3>
-<p class="takeaway">An agent attempt is a conversation of about twenty turns that grows to 30,000–60,000 tokens, and training needs hundreds of them. Running more attempts at once made sampling slower, not faster: the bottleneck was the server's memory of each conversation, not the GPU's speed.</p>
+<p class="takeaway">An agent attempt is a conversation of about twenty turns that grows to 30,000–60,000 tokens, and training needs hundreds of them. Running more attempts at once made sampling slower. The limit was how many conversation histories the server could keep cached.</p>
 <details class="more"><summary>More detail</summary>
 <p><b>Why it matters.</b> In each turn the model reads the data, runs code and reads the output, and every turn re-sends the whole conversation so far. The model server (vLLM) keeps each conversation's history in a cache, so that each turn only has to process the newest text.</p>
 <p><b>What went wrong.</b> With 20 attempts running at once, the cache could not hold all their histories. While one attempt waited for its code to run, the others pushed its history out of the cache, and its next turn had to process the whole conversation again. The GPU spent most of its time re-reading old text: only about 80 tokens of new text per second, and fewer than half of the history lookups found the history still cached.</p>
@@ -393,7 +393,7 @@ predictions = X @ model_coef + model_intercept  <span class="c"># NaN in, NaN ou
 </details>
 
 <h3 id="harness">Training amplifies whatever travels with success</h3>
-<p class="takeaway">Training on successful attempts reinforces everything in them, not only the research. A detail of my grading setup, unrelated to research quality, decided whether some answers counted, and fine-tuning made the habit that triggered it more common. It hid half of the measured gain from training.</p>
+<p class="takeaway">Training on successful attempts reinforces everything in them, including habits unrelated to research. A detail of my grading setup decided whether some answers counted, and fine-tuning made the habit that triggered it more common. It hid half of the measured gain from training.</p>
 <details class="more"><summary>More detail</summary>
 <p><b>What happened.</b> The grading container holds only the agent's output folder, not the training data. The instructions said what the forecasting script may load, but not that the training data would be absent at grading time. So a script that reads the training file when it is run cannot be graded.</p>
 <div class="example">
