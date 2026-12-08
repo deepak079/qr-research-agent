@@ -92,6 +92,37 @@ def traps(per_task):
     save(fig, "traps.svg")
 
 
+def tradeoff(summary):
+    """Result A1: the textbook test is credulous, Claude Sonnet skeptical, the checklist closest to ideal."""
+    s = summary.set_index("run")
+    pts = [("fama_macbeth", "Textbook Fama-MacBeth", "finds real effects,\nbut also many that aren't there", (12, -34), "right"),
+           ("Sonnet", "Claude Sonnet", "rarely raises a false alarm,\nbut misses real effects", (14, -6), "left"),
+           ("careful", "Scripted checklist", "closest to ideal", (14, 8), "left")]
+    fig, ax = plt.subplots(figsize=(6.6, 4.9))
+    fig.subplots_adjust(top=0.83)
+    title(fig, "Two opposite failure modes",
+          "The textbook test is credulous; Claude Sonnet is skeptical. One point per method, 96 tasks.")
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+    ax.grid(color=GRID, lw=0.8); ax.set_axisbelow(True)
+    ax.add_patch(plt.Rectangle((0, 0.8), 0.2, 0.2, color="#eef6ee", zorder=0))
+    ax.text(0.015, 0.985, "ideal", fontsize=10, color="#3c7a3c", va="top", fontweight="bold")
+    for run, name, note, off, ha in pts:
+        x, y = s.loc[run, "false_pos"], s.loc[run, "power"]
+        ax.scatter(x, y, s=170, color=COLOR[run], marker=MARKER[run], edgecolor="white", linewidth=1.5, zorder=3)
+        ax.annotate(f"{name}\n", (x, y), textcoords="offset points", xytext=off, ha=ha, va="center", fontsize=11,
+                    fontweight="bold", color=INK)
+        ax.annotate(note, (x, y), textcoords="offset points", xytext=(off[0], off[1] - 15), ha=ha, va="center",
+                    fontsize=9.5, color=QUIET)
+    ax.set_xlim(0, 1); ax.set_ylim(0, 1)
+    ticks = [0, 0.25, 0.5, 0.75, 1]
+    ax.set_xticks(ticks); ax.set_xticklabels([f"{t:.0%}" for t in ticks])
+    ax.set_yticks(ticks); ax.set_yticklabels([f"{t:.0%}" for t in ticks])
+    ax.set_xlabel("False alarms: tasks with no effect where it claimed one", color=INK)
+    ax.set_ylabel("Real effects found", color=INK)
+    save(fig, "tradeoff.svg")
+
+
 def rft(summary):
     """Result B1: after post-training, more real effects found and fewer false alarms."""
     s = summary.set_index("run")
@@ -172,7 +203,7 @@ def loss(log):
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    traps(pd.read_csv(DATA / "per_task_eval_v2.csv"))
+    tradeoff(pd.read_csv(DATA / "summary.csv"))
     rft(pd.read_csv(DATA / "summary.csv"))
     invalid(pd.read_csv(DATA / "invalid_causes.csv"))
     loss([json.loads(l) for l in open(DATA / "rft_round1_train_log.jsonl")])

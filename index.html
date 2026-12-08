@@ -99,8 +99,8 @@
           <ol>
             <li><a href="#group-frontier">A. Frontier model and textbook</a>
               <ol>
-                <li><a href="#r1">Textbook test fooled</a></li>
-                <li><a href="#r2">Knows the checks, skips them</a></li>
+                <li><a href="#r1">Credulous vs skeptical</a></li>
+                <li><a href="#r2">Catches problems, over-corrects</a></li>
                 <li><a href="#r3">Beats a checklist on judgment</a></li>
               </ol>
             </li>
@@ -244,35 +244,28 @@
 
 <div class="group" id="group-frontier"><p class="group-label">A</p><h3 class="group-title">The frontier model and the textbook test</h3></div>
 
-<h4 class="result" id="r1">The textbook test is fooled by realistic data problems</h4>
-<p>Fama-MacBeth regression is the standard way to test whether a characteristic predicts returns, and on clean data it works. Each trap pushes it toward a confident wrong answer, and on tasks with no real effect it reported one most of the time. An agent that only runs the textbook test inherits all of that, which is what makes these tasks a test of research behavior rather than of running a regression.</p>
+<h4 class="result" id="r1">The textbook test is credulous; Claude Sonnet is skeptical</h4>
+<p>Every method trades off two errors: claiming an effect that isn't there, and missing one that is. The textbook Fama-MacBeth test makes the first error constantly. It finds most real effects, but on most tasks with no effect it finds one too, because each data trap pushes it toward a confident wrong answer. Claude Sonnet makes the second error: it rarely raises a false alarm, but it misses many real effects. My scripted checklist, which knows exactly which traps to look for, comes closest to the ideal.</p>
 <figure>
-  <img src="figures/traps.svg" alt="Average score by data problem for Claude Sonnet, the scripted checklist and textbook Fama-MacBeth. Fama-MacBeth falls below zero on look-ahead leaks, outliers and decayed signals; Sonnet and the checklist stay positive almost everywhere.">
-  <figcaption>Average score on the 96 evaluation tasks, by data problem. An uninformative answer scores 0; one that cannot be graded scores −2. The open model is covered in part B.</figcaption>
+  <img src="figures/tradeoff.svg" alt="Scatter of false alarms against real effects found. Textbook Fama-MacBeth sits top right: many real effects found, but false alarms on most null tasks. Claude Sonnet sits lower left: few false alarms, but fewer real effects found. The scripted checklist is closest to the ideal top-left corner.">
+  <figcaption><i>False alarms</i>: share of the 48 tasks with no effect where the method gave a probability above 0.5. <i>Real effects found</i>: the same on the 48 tasks with a real effect.</figcaption>
 </figure>
 
-<h4 class="result" id="r2">Claude Sonnet knows the checks, but doesn't always run them</h4>
-<p>Claude Sonnet scores close to my scripted checklist overall. Its misses are not gaps in knowledge: on one leaked dataset it runs exactly the right test and explains the leak; on another it runs a different check that cannot see it, and reports a strong effect that isn't there.</p>
+<h4 class="result" id="r2">Claude Sonnet catches data problems, then over-corrects</h4>
+<p>Its caution is not carelessness. On leaked datasets it ran the right check, testing the characteristic's earlier values, on 16 of 18 tasks, and it caught most of the leaks. Its errors came afterwards: once it had found a data problem, it tended to discard the effect entirely, even when a real effect was still there.</p>
 <div class="example">
   <p class="ex-label">Example</p>
-  <h4>The same trap, caught once and missed once</h4>
-  <p>Two tasks with the same trap: the characteristic has no real effect, but its training values were partly backfilled with next month's return. Both look strongly significant to Fama-MacBeth, with a sign opposite to a well-known premium. Sonnet chose a different timing check each time.</p>
+  <h4>The same diagnosis, opposite outcomes</h4>
+  <p>Both datasets are leaked: the characteristic's training values were partly backfilled with next month's return, so it looks strongly significant. In task 35 that is all there is. In task 60 there is also a real effect underneath.</p>
   <div class="table-wrap"><table>
-    <tr><th></th><th>Gross profitability (task 35)</th><th>Earnings yield (task 78)</th></tr>
-    <tr><td>Fama-MacBeth slope</td><td>−0.007 (t ≈ −3.4)</td><td>−0.010 (t ≈ −5.3)</td></tr>
-    <tr><td>Red flag</td><td>sign opposite the profitability premium; Sonnet noted it</td><td>sign opposite the value premium; not noted</td></tr>
-    <tr><td>Timing check</td><td>lagged the characteristic itself: the slope falls to −0.00004 one month back</td><td>correlated it with <i>last</i> month's return, which cannot reveal a leak</td></tr>
-    <tr><td>Verdict</td><td class="ok">p = 0.07: "looks like a timing/leakage artifact"</td><td class="bad">p = 0.90: "it weakens in later months, so I shrink the estimate"</td></tr>
-    <tr><td>Reward</td><td class="ok"><b>+0.96</b></td><td class="bad"><b>−0.55</b></td></tr>
+    <tr><th></th><th>Gross profitability (task 35)</th><th>R&amp;D intensity (task 60)</th></tr>
+    <tr><td>Truth</td><td>no effect</td><td>a real effect</td></tr>
+    <tr><td>What Sonnet did</td><td>compared with the values one and two months earlier: the effect vanished</td><td>compared with the value one month earlier: the effect survived (t ≈ −4.2). Then compared with the value <i>twelve</i> months earlier, where it faded, and trusted that</td></tr>
+    <tr><td>What Sonnet concluded</td><td class="ok">"looks like a timing/leakage artifact; no genuine predictive effect found"</td><td class="bad">"suggesting timing leakage; honest effect likely near zero"</td></tr>
+    <tr><td>Probability the effect is real</td><td class="ok">0.07: right</td><td class="bad">0.25: wrong</td></tr>
   </table></div>
-  <div class="cols">
-    <div><p class="col-title ok">Task 35: the right test</p>
-<pre>d['gl'] = d.groupby('stock_id').gross_profitability.shift(1)
-<span class="c"># Fama-MacBeth slope on the lagged value: −0.00004</span></pre></div>
-    <div><p class="col-title bad">Task 78: a check that cannot see the leak</p>
-<pre>d['ret_prev'] = d.groupby('stock_id').ret_next.shift(1)
-r['ic_prev'] = g.earnings_yield.corr(g.ret_prev, method='spearman')</pre></div>
-  </div>
+  <p>A year-old value carries little of today's effect, real or leaked, so in task 60 the real effect disappeared along with the leak, even though the one-month comparison had already shown it was there. The scripted checklist compares with the one-month-old value and scales it back up by how persistent the characteristic is from month to month. On task 60 it kept the real effect and gave it a probability of 0.98.</p>
+  <p class="note">Sonnet skipped the earlier-value check on two leaked tasks; on one of them (task 78) it reported a strong effect that was only the leak.</p>
 </div>
 
 <h4 class="result" id="r3">…yet it beats a fixed checklist when judgment is needed</h4>
