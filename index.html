@@ -267,10 +267,10 @@
 <div class="group" id="group-frontier"><p class="group-label">A</p><h3 class="group-title">The frontier model and the textbook test</h3></div>
 
 <h4 class="result" id="r1">The textbook test is credulous; Claude Sonnet is skeptical</h4>
-<p>Every method trades off two errors: claiming an effect that isn't there, and missing one that is. The textbook Fama-MacBeth test makes the first error constantly. It finds most real effects, but on most tasks with no effect it finds one too, because each data trap pushes it toward a confident wrong answer. Claude Sonnet makes the second error: it rarely raises a false alarm, but it misses many real effects. My scripted checklist, which knows exactly which traps to look for, comes closest to the ideal.</p>
+<p>Every method trades off two errors: claiming an effect that isn't there (a false positive), and missing one that is (a false negative). The textbook Fama-MacBeth test makes the first error constantly. It finds most real effects, but on most tasks with no effect it finds one too, because each data trap pushes it toward a confident wrong answer. Claude Sonnet makes the second error: it rarely raises a false alarm, but it misses many real effects. My scripted checklist, which knows exactly which traps to look for, comes closest to the ideal.</p>
 <figure>
   <img src="figures/tradeoff.svg" alt="Scatter of false alarms against real effects found. Textbook Fama-MacBeth sits top right: many real effects found, but false alarms on most null tasks. Claude Sonnet sits lower left: few false alarms, but fewer real effects found. The scripted checklist is closest to the ideal top-left corner.">
-  <figcaption><i>False alarms</i>: share of the 48 tasks with no effect where the method gave a probability above 0.5. <i>Real effects found</i>: the same on the 48 tasks with a real effect.</figcaption>
+  <figcaption><i>False alarms</i> (false positive rate): share of the 48 tasks with no effect where the method gave a probability above 0.5. <i>Real effects found</i> (true positive rate): the same on the 48 tasks with a real effect.</figcaption>
 </figure>
 
 <h4 class="result" id="r2">Claude Sonnet catches data problems, then over-corrects</h4>
