@@ -80,6 +80,10 @@
   pre .c { color: #6b7280; }
   blockquote { margin: .6rem 0; padding: .1rem 0 .1rem .9rem; border-left: 3px solid #d6dbe3; color: #333; font-style: italic; }
   .example blockquote { font-size: .9rem; }
+  .group { margin: 2.4rem 0 .4rem; display: flex; align-items: baseline; gap: .6rem; }
+  .group .group-label { margin: 0; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: .9rem; display: grid; place-items: center; flex: none; position: relative; top: .15rem; }
+  .group h3.group-title { margin: 0; font-size: 1.3rem; }
+  h4.result { font-size: 1.12rem; margin: 2rem 0 .6rem; line-height: 1.35; }
 </style>
 </head>
 <body>
@@ -93,14 +97,19 @@
         <li><a href="#environment">Environment</a></li>
         <li><a href="#results">Results</a>
           <ol>
-            <li><a href="#r1">Textbook test fooled</a></li>
-            <li><a href="#r2">Knows the checks, skips them</a></li>
-            <li><a href="#r3">Beats a checklist on judgment</a></li>
-            <li><a href="#r4">Software is the weak spot</a></li>
-            <li><a href="#r5">Self-contradicting statistics</a></li>
-            <li><a href="#r6">Training made it coherent</a></li>
-            <li><a href="#r7">An unintended habit</a></li>
-            <li><a href="#r8">Luck and evaluation</a></li>
+            <li><a href="#group-frontier">A. Frontier model and textbook</a>
+              <ol>
+                <li><a href="#r1">Textbook test fooled</a></li>
+                <li><a href="#r2">Knows the checks, skips them</a></li>
+                <li><a href="#r3">Beats a checklist on judgment</a></li>
+              </ol>
+            </li>
+            <li><a href="#group-open">B. Open model, before and after</a>
+              <ol>
+                <li><a href="#r4">Statistics</a></li>
+                <li><a href="#r5">Software</a></li>
+              </ol>
+            </li>
           </ol>
         </li>
         <li><a href="#challenges">Engineering challenges</a></li>
@@ -231,16 +240,18 @@
 <p class="note">The evaluation set has 96 tasks from a reserved random seed, balanced across null and real effects and the four effect strengths. Training tasks come from different seeds.</p>
 
 <h2 id="results">Results</h2>
-<p>Eight things the experiments showed, each with an example from the actual runs. The numbers behind them are in the figures, and every per-task score is in <code>data/</code>.</p>
+<p>The results fall into two groups: what the frontier model and the textbook test do on these tasks, and how the open model changed with post-training. Each comes with examples from the actual runs; the numbers behind them are in the figures, and every per-task score is in <code>data/</code>.</p>
 
-<h3 class="result" id="r1">1. The textbook test is fooled by realistic data problems</h3>
+<div class="group" id="group-frontier"><p class="group-label">A</p><h3 class="group-title">The frontier model and the textbook test</h3></div>
+
+<h4 class="result" id="r1">The textbook test is fooled by realistic data problems</h4>
 <p>Fama-MacBeth regression is the standard way to test whether a characteristic predicts returns, and on clean data it works. Each trap pushes it toward a confident wrong answer, and on tasks with no real effect it reported one most of the time. An agent that only runs the textbook test inherits all of that, which is what makes these tasks a test of research behavior rather than of running a regression.</p>
 <figure>
   <img src="figures/traps.svg" alt="Dot plot of average score by data problem for Claude Sonnet, the careful script, Fama-MacBeth and Qwen3.5-9B. Fama-MacBeth collapses on look-ahead leaks and decayed signals; Sonnet and the careful script stay high on most; Qwen3.5-9B is below zero everywhere.">
   <figcaption>Average score by data problem, on the 96 evaluation tasks. Higher is better; an answer that cannot be graded scores −2.</figcaption>
 </figure>
 
-<h3 class="result" id="r2">2. A frontier model knows the checks, but doesn't always run them</h3>
+<h4 class="result" id="r2">Claude Sonnet knows the checks, but doesn't always run them</h4>
 <p>Claude Sonnet scores close to my scripted checklist overall. Its misses are not gaps in knowledge: on one leaked dataset it runs exactly the right test and explains the leak; on another it runs a different check that cannot see it, and reports a strong effect that isn't there.</p>
 <div class="example">
   <p class="ex-label">Example</p>
@@ -264,26 +275,16 @@ r['ic_prev'] = g.earnings_yield.corr(g.ret_prev, method='spearman')</pre></div>
   </div>
 </div>
 
-<h3 class="result" id="r3">3. …yet it beats a fixed checklist when judgment is needed</h3>
+<h4 class="result" id="r3">…yet it beats a fixed checklist when judgment is needed</h4>
 <p>The checklist splits the sample in half and reacts only when the halves differ sharply. Sonnet looks at how the effect evolves. On a task where the characteristic's effect had died out before the data ended, the full-sample test still looked significant and the checklist's rule did not trigger, so it backed the effect. Sonnet wrote:</p>
 <blockquote>"Full-sample Fama-MacBeth rd_intensity coef −0.0054 (t=−2.2) but it decays from −0.012 early to ~−0.003 later and is not robust; shrunk estimate small negative."</blockquote>
 <p>It scored 0.64 on that task against −0.16 for the checklist, and it was ahead on decayed signals in general. Deciding whether an effect still holds is a judgment call, and that is where the model's reasoning pays off.</p>
 
-<h3 class="result" id="r4">4. The open model's weakest skill is software, not statistics</h3>
-<p>Choosing the open model was itself a finding: on a 16-task screen, the newer hybrid-attention Qwen3.5-9B finished with gradable answers far more often than Qwen3-8B or the smaller Qwen3.5-4B. Even so, a quarter of its answers could not be graded at all, and most of those failures were in its forecasting code.</p>
-<div class="example">
-  <p class="ex-label">Example</p>
-  <h4>A forecast that passed its own test and failed the grader's</h4>
-  <p>The data dictionary the model read marks every characteristic "may be missing". Its <code>predict.py</code> multiplies the features straight into the fitted coefficients, so a stock with any missing characteristic gets a NaN forecast. Its own test of the script used five hand-typed rows with no gaps, so it passed; the grader's months have gaps, and the whole answer scored −2.</p>
-<pre>X = features_demeaned[char_cols].values        <span class="c"># missing values stay NaN</span>
-predictions = X @ model_coef + model_intercept  <span class="c"># NaN in, NaN out</span></pre>
-</div>
+<div class="group" id="group-open"><p class="group-label">B</p><h3 class="group-title">The open model, before and after post-training</h3></div>
+<p>Choosing the open model was itself a finding: on a 16-task screen, the newer hybrid-attention Qwen3.5-9B finished with gradable answers far more often than Qwen3-8B or the smaller Qwen3.5-4B. It is the model I post-trained. Its problems, and what one round of expert iteration did to them, come in two kinds.</p>
 
-
-
-
-<h3 class="result" id="r5">5. Its statistics contradict themselves</h3>
-<p>When its code did run, the open model often reached conclusions its own numbers did not support. It looks like caution, because it found few of the real effects, but the cause is miscalculated uncertainty.</p>
+<h4 class="result" id="r4">Statistics: from self-contradiction to coherence</h4>
+<p><b>Before.</b> When its code ran, the base model often reached conclusions its own numbers did not support. It looked like caution, because it found few of the real effects, but the cause was miscalculated uncertainty.</p>
 <div class="example">
   <p class="ex-label">Example</p>
   <h4>Two real effects, dismissed</h4>
@@ -295,9 +296,7 @@ predictions = X @ model_coef + model_intercept  <span class="c"># NaN in, NaN ou
   </div>
   <p>Both effects were real. The checklist script, with an ordinary Fama-MacBeth standard error, found the second one with near certainty.</p>
 </div>
-
-<h3 class="result" id="r6">6. Training on its own successes made its statistics coherent</h3>
-<p>After one round of expert iteration on its own passing attempts, the open model's verdicts started to agree with its evidence. It found more of the real effects and claimed fewer false ones, without becoming more extreme in its probabilities.</p>
+<p><b>After.</b> Trained on its own passing attempts, its verdicts started to agree with its evidence. It found more of the real effects and claimed fewer false ones, without becoming more extreme in its probabilities.</p>
 <div class="example">
   <p class="ex-label">Example</p>
   <h4>The same tasks, before and after training</h4>
@@ -309,11 +308,19 @@ predictions = X @ model_coef + model_intercept  <span class="c"># NaN in, NaN ou
 </div>
 <figure>
   <img src="figures/rft.svg" alt="Before and after one round of fine-tuning, with Claude Sonnet as reference: verdict, effect and overall scores rise, forecasts are unchanged, power rises and false positives fall to Sonnet's level, valid answers barely change.">
-  <figcaption>Qwen3.5-9B before and after one round of expert iteration, with Claude Sonnet for reference. The overall gain is still within the noise of a single 96-task evaluation (see 8).</figcaption>
+  <figcaption>Qwen3.5-9B before and after one round of expert iteration, with Claude Sonnet for reference. The overall gain is not yet statistically significant on a single pass over 96 tasks.</figcaption>
 </figure>
 
-<h3 class="result" id="r7">7. …and reinforced a habit nobody asked for</h3>
-<p>Fine-tuning fixed some of the missing-value bugs, the habit passing attempts teach. But filtering by outcome reinforces everything that travels with success, including incidental habits.</p>
+<h4 class="result" id="r5">Software: one kind of bug fixed, another learned</h4>
+<p><b>Before.</b> A quarter of the base model's answers could not be graded at all, and most of those failures were in its forecasting code, not its statistics.</p>
+<div class="example">
+  <p class="ex-label">Example</p>
+  <h4>A forecast that passed its own test and failed the grader's</h4>
+  <p>The data dictionary the model read marks every characteristic "may be missing". Its <code>predict.py</code> multiplies the features straight into the fitted coefficients, so a stock with any missing characteristic gets a NaN forecast. Its own test of the script used five hand-typed rows with no gaps, so it passed; the grader's months have gaps, and the whole answer scored −2.</p>
+<pre>X = features_demeaned[char_cols].values        <span class="c"># missing values stay NaN</span>
+predictions = X @ model_coef + model_intercept  <span class="c"># NaN in, NaN out</span></pre>
+</div>
+<p><b>After.</b> Fine-tuning fixed some of the missing-value bugs, the habit passing attempts teach. But filtering by outcome reinforces everything that travels with success, including incidental habits.</p>
 <div class="example">
   <p class="ex-label">Example</p>
   <h4>A habit reinforced without the guard that made it safe</h4>
@@ -335,9 +342,6 @@ else:
   <img src="figures/invalid.svg" alt="Why answers could not be graded, before and after fine-tuning: missing-value failures fall, failures from reading the training file at grading time rise.">
   <figcaption>Why answers could not be graded, before and after fine-tuning.</figcaption>
 </figure>
-
-<h3 class="result" id="r8">8. Success on any one task is largely luck</h3>
-<p>Between the base and fine-tuned runs, 19 tasks went from ungradable to gradable and 18 went the other way. Sampled at temperature 0.6, the same model can succeed or fail on the same task, so a single pass over 96 tasks cannot reliably detect the size of improvement one training round produces. So later parts of this series will repeat each evaluation task several times.</p>
 
 <h2 id="challenges">Engineering challenges</h2>
 <div class="table-wrap"><table>
