@@ -84,10 +84,6 @@
   .group .group-label { margin: 0; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: .9rem; display: grid; place-items: center; flex: none; position: relative; top: .15rem; }
   .group h3.group-title { margin: 0; font-size: 1.3rem; }
   h4.result { font-size: 1.12rem; margin: 2rem 0 .6rem; line-height: 1.35; }
-  .brief { margin: 1.6rem 0 1rem; padding: 1.1rem 1.3rem .9rem; background: var(--tint); border-radius: 8px; }
-  .brief .brief-label { margin: 0 0 .4rem; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: #1b64be; font-weight: 600; }
-  .brief ul { margin: 0; padding-left: 1.1rem; }
-  .brief li { margin: .55rem 0; }
   details.more { margin: .4rem 0 1.2rem; }
   details.more > summary { cursor: pointer; color: var(--accent); font-size: .9rem; font-weight: 600; list-style: none; display: inline-block; }
   details.more > summary::-webkit-details-marker { display: none; }
@@ -105,7 +101,6 @@
     <li><a href="#top">Introduction</a></li>
     <li><a href="#part-1">Part 1: post-training for research behavior</a>
       <ol>
-        <li><a href="#brief">In brief</a></li>
         <li><a href="#approach">Approach</a></li>
         <li><a href="#environment">Environment</a></li>
         <li><a href="#results">Results</a>
@@ -158,16 +153,6 @@
   <p class="part-sub">Reinforcement learning from a verifiable reward, on research tasks with a hidden ground truth</p>
 </div>
 <p>Part 1 isolates the testing step: given a hypothesis and a dataset, what does <b>good research behavior</b> look like? Check the data for problems, choose an appropriate test, decide whether the evidence supports the hypothesis, state the effect with honest uncertainty, and deliver forecasting code that works. I score that behavior against a hidden truth, then try to teach it to an open model. Deciding which hypotheses are worth testing comes in Part 5.</p>
-
-<div class="brief" id="brief">
-  <p class="brief-label">Part 1 in brief</p>
-  <ul>
-    <li><b>Research judgment can be graded when the truth is known.</b> I built simulated research tasks with a hidden truth that scores an agent's conclusion, its effect estimate and its forecast. Two thirds of the datasets hide a problem that a careful researcher would catch.</li>
-    <li><b>Claude Sonnet checks the data, then over-corrects.</b> It runs the right checks and rarely claims an effect that isn't there, but once it finds a problem it often throws away a real effect too. The textbook test claims an effect on most tasks that have none.</li>
-    <li><b>A small open model learned to be coherent.</b> After one round of training on its own successful attempts, Qwen3.5-9B's conclusions started to agree with its own numbers: fewer false alarms, more real effects found, fewer crashes.</li>
-    <li><b>Most of the work went into the environment:</b> sealed grading, serving long agent conversations, and fitting them into one GPU's memory. The main lesson was that training reinforces everything in a successful attempt, including habits that have nothing to do with research.</li>
-  </ul>
-</div>
 
 <h2 id="approach">The approach</h2>
 <p>I treat good research behavior as something an open model can learn: build tasks where an agent's conclusions can be graded against a hidden truth, then post-train the model on those grades with reinforcement learning, measuring it against frontier models along the way. Part 1 takes the first step on each:</p>
