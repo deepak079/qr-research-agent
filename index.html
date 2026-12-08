@@ -113,7 +113,13 @@
           </ol>
         </li>
         <li><a href="#challenges">Engineering challenges</a>
-          <ol><li><a href="#harness">Harness and training</a></li></ol>
+          <ol>
+            <li><a href="#ch-grading">Grading without leaks</a></li>
+            <li><a href="#ch-serving">Many attempts on one GPU</a></li>
+            <li><a href="#ch-template">Whole conversations</a></li>
+            <li><a href="#ch-memory">GPU memory</a></li>
+            <li><a href="#harness">Harness and training</a></li>
+          </ol>
         </li>
         <li><a href="#compute">Compute</a></li>
       </ol>
@@ -322,15 +328,34 @@ predictions = X @ model_coef + model_intercept  <span class="c"># NaN in, NaN ou
 </figure>
 
 <h2 id="challenges">Engineering challenges</h2>
-<div class="table-wrap"><table>
-  <tr><th>Problem</th><th>What I found</th></tr>
-  <tr><td>Serving a hybrid-attention model for agents</td><td>With 20 concurrent agent rollouts on one 48 GB GPU, conversations evicted each other from vLLM's prefix cache (48% hit rate) and the GPU spent its time re-reading history: 80 tokens/s generated. At 10–12 rollouts the hit rate rose to 83–91% and generation to about 190 tokens/s.</td></tr>
-  <tr><td>Multi-turn training needs exact tokens</td><td>Qwen3.5's chat template removes earlier reasoning from the history, so a conversation is no longer one sequence. With the model's own template, 8 rollouts split into 139 separate sequences; an append-only template plus the token IDs recorded during sampling merged 195 turns into 32.</td></tr>
-  <tr><td>A 248K vocabulary on long trajectories</td><td>Full logits for a 28K-token trajectory need 26 GB. Computing the loss only at the model's own tokens, in recomputed chunks, plus bf16 adapter arithmetic and chunked MLPs, fit 48K-token trajectories in 40.8 GB of a 48 GB card.</td></tr>
-  <tr><td>Grading must not leak the answer</td><td>The grader runs in a separate offline image; a reference solution scores identically across framework versions and network settings, and the agent's container never holds the truth.</td></tr>
-</table></div>
+<p>Most of the work in Part 1 was not the model but the machinery around it: an environment where an agent's research can be graded without leaking the answer, a way to run hundreds of long agent attempts on one rented GPU, and a training setup that fits a 9-billion-parameter model's long conversations into that GPU's memory. These are the problems that took the most time.</p>
+
+<h3 id="ch-grading">Grading without leaking the answer</h3>
+<p><b>Why it matters.</b> Every task has a hidden truth: whether the effect is real, how large it is, and the returns in the months after the data ends. If an agent can see any of it, the score is meaningless, and a model trained on that score learns to look for the answer instead of doing research.</p>
+<p><b>What I built.</b> Each task runs as a pair of sealed containers. The agent's container holds the training data and the instructions, never the truth or the later months. When the agent finishes, its output folder is handed to a separate grading container with no network access, which runs the agent's forecasting script on the later months and scores everything against the truth.</p>
+<p><b>How I checked it.</b> A reference solution gets exactly the same score whichever version of the evaluation framework runs it and whether or not the network is on, and a test agent that tries to reach the network from inside a task is blocked.</p>
+
+<h3 id="ch-serving">Running many agent attempts on one GPU</h3>
+<p><b>Why it matters.</b> Training data and evaluations both come from agent attempts: conversations of about twenty turns in which the model reads the data, runs code, and reads the output. Every turn re-sends the whole conversation so far, which grows to 30,000 to 60,000 tokens. Hundreds of attempts are needed, so they run many at a time on one GPU. The model server (vLLM) keeps each conversation's history in a cache, so that each turn only has to process the newest text.</p>
+<p><b>What went wrong.</b> With 20 attempts running at once, the cache could not hold all their histories. While one attempt waited for its code to run, the others pushed its history out of the cache, and its next turn had to process the whole conversation again. The GPU spent most of its time re-reading old text: only about 80 tokens of new text per second, and fewer than half of the history lookups found the history still cached.</p>
+<p><b>What I did.</b> Ran 10 to 12 attempts at a time instead. Each history then stayed cached between turns: 83 to 91% of lookups found it, and the server produced about 190 tokens per second, more than twice as much with fewer attempts running. For long agent conversations, the cache, not the GPU's raw speed, set the pace.</p>
+
+<h3 id="ch-template">Training on whole conversations</h3>
+<p><b>Why it matters.</b> To train on an agent's attempt, the model has to be shown exactly the text it saw and wrote at every turn. A chat model turns a conversation into text through a <i>chat template</i>, which decides how earlier turns appear in each new prompt.</p>
+<p><b>What went wrong.</b> Qwen3.5's own template removes the model's earlier reasoning from the history it shows on the next turn. So what the model saw at turn ten was not a continuation of what it saw at turn nine, and one conversation could not be trained as one sequence. In a first test, 8 attempts broke into 139 separate fragments.</p>
+<p><b>What I did.</b> Wrote an append-only version of the template, which keeps every earlier turn exactly as generated, served the model with it, and recorded the exact tokens of every turn while sampling. Each attempt then trains as one whole conversation, with the loss on the model's own turns only.</p>
+
+<h3 id="ch-memory">Fitting long conversations into GPU memory</h3>
+<p><b>Why it matters.</b> At every position, a language model scores every entry in its vocabulary to predict the next token, and Qwen3.5's vocabulary has 248,000 entries. For a 28,000-token conversation, those scores alone take 26 GB, more than half of the 48 GB card, before counting the model itself.</p>
+<p><b>What I did.</b> Computed the scores only at the positions the model wrote, a chunk at a time, recomputing them during the backward pass instead of storing them. I also ran the adapter's arithmetic in lower precision and processed the model's feed-forward layers in chunks. Conversations of up to 48,000 tokens then fit, peaking at 40.8 GB; the 11 longer ones, of 72, were left out. Online RL with GRPO needs more memory still for its policy update, and on this card it did not fit.</p>
+<p>Once it fit, training itself was uneventful:</p>
+<figure>
+  <img src="figures/loss.svg" alt="Training loss by optimizer step, falling from 0.129 to about 0.095 over 16 steps and two epochs." style="max-width: 34rem">
+  <figcaption>The loss is low from the start because the model trains on its own samples; the useful signal is the shift toward the passing ones.</figcaption>
+</figure>
+
 <h3 id="harness">The grading harness shaped what training reinforced</h3>
-<p>The grader runs the agent's <code>predict.py</code> in a separate container that holds only the agent's output folder, not the training data. The instructions said what the script may load, but not that the training data would be absent. Reading the training file is not a research behavior, but it decided whether an answer could be graded.</p>
+<p><b>What happened.</b> The grading container holds only the agent's output folder, not the training data. The instructions said what the forecasting script may load, but not that the training data would be absent at grading time. So a script that reads the training file when it is run cannot be graded. That is not a research behavior, but it decided whether an answer counted.</p>
 <div class="example">
   <p class="ex-label">Example</p>
   <h4>A habit reinforced without the guard that made it safe</h4>
@@ -348,13 +373,8 @@ else:
 <pre>df = pd.read_csv('/app/data/train.csv')   <span class="c"># runs on import, and the file is not there</span></pre></div>
   </div>
 </div>
-<p>Re-grading these answers with the training file available showed how much the artifact cost: all 8 of the post-trained model's failures, and 2 of the base model's 3, were otherwise complete, gradable answers. With the artifact removed, the overall gain from post-training doubles, from +0.09 to +0.18 (paired standard error 0.13). The re-grades are in <code>data/regrade_training_file.csv</code>.</p>
-<p>Two lessons. For post-training: filtering on outcomes reinforces whatever travels with success, so the environment has to make incidental habits either harmless or visible. For the next version of the environment: the instructions will say that only the output folder exists at grading time, and the agent will get a <code>check_submission</code> command that runs its script exactly as the grader does, which also catches missing-value bugs before they cost a −2.</p>
-
-<figure>
-  <img src="figures/loss.svg" alt="Training loss by optimizer step, falling from 0.129 to about 0.095 over 16 steps and two epochs." style="max-width: 34rem">
-  <figcaption>The loss is low from the start because the model trains on its own samples; the useful signal is the shift toward the passing ones.</figcaption>
-</figure>
+<p><b>What it cost.</b> Re-grading these answers with the training file available showed that all 8 of the post-trained model's failures, and 2 of the base model's 3, were otherwise complete, gradable answers. With the artifact removed, the overall gain from post-training doubles, from +0.09 to +0.18 (paired standard error 0.13). The re-grades are in <code>data/regrade_training_file.csv</code>.</p>
+<p><b>Lessons.</b> For post-training: filtering on outcomes reinforces whatever travels with success, so the environment has to make incidental habits either harmless or visible. For the next version of the environment: the instructions will say that only the output folder exists at grading time, and the agent will get a <code>check_submission</code> command that runs its script exactly as the grader does, which also catches missing-value bugs before they cost a −2.</p>
 
 <h2 id="compute">Compute</h2>
 <p>About 25 GPU-hours on single NVIDIA RTX A6000 instances (48 GB GPU, 14 vCPUs, 100 GB RAM), across three sessions of sampling, training and evaluation, with Claude running through a standard subscription. Everything ran on one laptop plus one or two rented GPUs at a time.</p>
