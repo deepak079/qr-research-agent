@@ -247,8 +247,8 @@
 <h4 class="result" id="r1">The textbook test is fooled by realistic data problems</h4>
 <p>Fama-MacBeth regression is the standard way to test whether a characteristic predicts returns, and on clean data it works. Each trap pushes it toward a confident wrong answer, and on tasks with no real effect it reported one most of the time. An agent that only runs the textbook test inherits all of that, which is what makes these tasks a test of research behavior rather than of running a regression.</p>
 <figure>
-  <img src="figures/traps.svg" alt="Dot plot of average score by data problem for Claude Sonnet, the careful script, Fama-MacBeth and Qwen3.5-9B. Fama-MacBeth collapses on look-ahead leaks and decayed signals; Sonnet and the careful script stay high on most; Qwen3.5-9B is below zero everywhere.">
-  <figcaption>Average score by data problem, on the 96 evaluation tasks. Higher is better; an answer that cannot be graded scores −2.</figcaption>
+  <img src="figures/traps.svg" alt="Average score by data problem for Claude Sonnet, the scripted checklist and textbook Fama-MacBeth. Fama-MacBeth falls below zero on look-ahead leaks, outliers and decayed signals; Sonnet and the checklist stay positive almost everywhere.">
+  <figcaption>Average score on the 96 evaluation tasks, by data problem. An uninformative answer scores 0; one that cannot be graded scores −2. The open model is covered in part B.</figcaption>
 </figure>
 
 <h4 class="result" id="r2">Claude Sonnet knows the checks, but doesn't always run them</h4>
@@ -307,8 +307,8 @@ r['ic_prev'] = g.earnings_yield.corr(g.ret_prev, method='spearman')</pre></div>
   </table></div>
 </div>
 <figure>
-  <img src="figures/rft.svg" alt="Before and after one round of fine-tuning, with Claude Sonnet as reference: verdict, effect and overall scores rise, forecasts are unchanged, power rises and false positives fall to Sonnet's level, valid answers barely change.">
-  <figcaption>Qwen3.5-9B before and after one round of expert iteration, with Claude Sonnet for reference. The overall gain is not yet statistically significant on a single pass over 96 tasks.</figcaption>
+  <img src="figures/rft.svg" alt="Bar charts: real effects found rise from 21% to 27% after post-training (Claude Sonnet 58%); false alarms fall from 25% to 17%, matching Sonnet's 17%.">
+  <figcaption><i>Real effects found</i>: share of tasks with a real effect where the agent gave a probability above 0.5. <i>False alarms</i>: the same on tasks with no effect. The overall score gain is not yet statistically significant on a single pass over 96 tasks.</figcaption>
 </figure>
 
 <h4 class="result" id="r5">Coding: one kind of bug fixed, another learned</h4>
@@ -339,8 +339,8 @@ else:
   </div>
 </div>
 <figure>
-  <img src="figures/invalid.svg" alt="Why answers could not be graded, before and after fine-tuning: missing-value failures fall, failures from reading the training file at grading time rise.">
-  <figcaption>Why answers could not be graded, before and after fine-tuning.</figcaption>
+  <img src="figures/invalid.svg" alt="Answers that could not be graded: missing-value failures fall from 15 to 9, failures from reading the training file at grading time rise from 3 to 8; missing output files and other crashes change little.">
+  <figcaption>Each ungradable answer scores −2. The two highlighted causes are the ones post-training changed.</figcaption>
 </figure>
 
 <h2 id="challenges">Engineering challenges</h2>
@@ -353,7 +353,7 @@ else:
 </table></div>
 <figure>
   <img src="figures/loss.svg" alt="Training loss by optimizer step, falling from 0.129 to about 0.095 over 16 steps and two epochs." style="max-width: 34rem">
-  <figcaption>Training loss over the 16 optimizer steps. The loss is low from the start because the model trains on its own samples; the useful signal is the shift toward the passing ones.</figcaption>
+  <figcaption>The loss is low from the start because the model trains on its own samples; the useful signal is the shift toward the passing ones.</figcaption>
 </figure>
 
 <h2 id="compute">Compute</h2>
