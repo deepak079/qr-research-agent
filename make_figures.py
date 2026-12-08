@@ -17,22 +17,25 @@ import pandas as pd
 HERE = Path(__file__).parent
 DATA, OUT = HERE / "data", HERE / "figures"
 
-# Categorical slots in fixed order (validated for colour-vision deficiency); each entity keeps its colour.
-COLOR = {"Sonnet": "#257de0", "careful": "#f47230", "fama_macbeth": "#00b894",
-         "Qwen3.5-9B": "#f2a600", "Qwen3.5-9B RFT": "#ee7fac"}
+# Colour by role (validated for colour-vision deficiency): Claude Sonnet is the blue reference agent; the open
+# model is teal, pale before post-training and full after; textbook Fama-MacBeth is orange, the method that
+# fails; the scripted checklist is a neutral dark grey.
+COLOR = {"Sonnet": "#257de0", "careful": "#4b5563", "fama_macbeth": "#f47230",
+         "Qwen3.5-9B": "#8fd3c4", "Qwen3.5-9B RFT": "#00a888"}
 MARKER = {"Sonnet": "o", "careful": "s", "fama_macbeth": "D"}
 LABEL = {"Sonnet": "Claude Sonnet", "careful": "Scripted checklist", "fama_macbeth": "Textbook Fama-MacBeth",
          "Qwen3.5-9B": "Before post-training", "Qwen3.5-9B RFT": "After post-training"}
 INK, QUIET, GRID, AXIS, MUTED = "#191919", "#666666", "#e6e6e6", "#bbbbbb", "#c9ccd1"
 WEB_FONTS = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
 
-plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11, "axes.edgecolor": AXIS, "axes.labelcolor": QUIET,
+plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11.5, "axes.edgecolor": AXIS, "axes.labelcolor": QUIET,
                      "xtick.color": QUIET, "ytick.color": QUIET, "svg.fonttype": "none"})
 
 
 def style(ax, grid_axis="x"):
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
+    ax.spines["left" if grid_axis == "x" else "bottom"].set_visible(grid_axis == "y")
     ax.grid(axis=grid_axis, color=GRID, lw=0.8)
     ax.set_axisbelow(True)
 
@@ -75,7 +78,7 @@ def traps(per_task):
         if row == "all":
             ax.axhspan(y - 0.45, y + 0.45, color="#f4f5f7", zorder=0)
         for k, run in enumerate(runs):
-            ax.scatter(means.loc[row, run], y + (1 - k) * 0.16, s=70, color=COLOR[run], marker=MARKER[run],
+            ax.scatter(means.loc[row, run], y + (1 - k) * 0.17, s=85, color=COLOR[run], marker=MARKER[run],
                        edgecolor="white", linewidth=1.2, zorder=3)
     ax.set_yticks(range(len(order)))
     ax.set_yticklabels([names[r] for r in reversed(order)], color=INK)
