@@ -331,7 +331,7 @@
 <div class="example">
   <p class="ex-label">Example</p>
   <h4>A forecast that passed its own test and failed the grader's</h4>
-  <p>The data dictionary the model read marks every characteristic "may be missing". Its <code>predict.py</code> multiplies the features straight into the fitted coefficients, so a stock with any missing characteristic gets a NaN forecast. Its own test of the script used five hand-typed rows with no gaps, so it passed; the grader's months have gaps, and the whole answer scored −2.</p>
+  <p>The model noticed early on that about 2% of every characteristic is missing, and dropped those rows from its own analysis. Its <code>predict.py</code> multiplies the features straight into the fitted coefficients, so a stock with any missing characteristic gets a NaN forecast. To test the script, it typed in 8 rows of made-up numbers with no gaps and checked that every prediction was finite. The test passed. The grader's months have gaps, and the whole answer scored −2.</p>
 <pre>X = features_demeaned[char_cols].values        <span class="c"># missing values stay NaN</span>
 predictions = X @ model_coef + model_intercept  <span class="c"># NaN in, NaN out</span></pre>
 </div>
